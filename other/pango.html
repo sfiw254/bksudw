@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PANGO - Arcade Edition</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #0b0d17;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #arcade-cabinet {
+    background: linear-gradient(145deg, #1a1f35, #111422);
+    padding: 18px;
+    border-radius: 16px;
+    border: 4px solid #3b82f6;
+    box-shadow: 0 0 35px rgba(59, 130, 246, 0.35), inset 0 0 15px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #hud {
+    width: 600px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #06080f;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 2px solid #2563eb;
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  .hud-item span {
+    color: #38bdf8;
+  }
+  .hud-lives {
+    color: #f43f5e !important;
+  }
+  .hud-bonus {
+    color: #facc15 !important;
+  }
+  #canvas-container {
+    position: relative;
+    width: 600px;
+    height: 520px;
+    border: 4px solid #60a5fa;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #070b19;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 11, 25, 0.86);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 10;
+  }
+  #overlay h1 {
+    font-size: 54px;
+    margin: 0 0 10px 0;
+    color: #38bdf8;
+    text-shadow: 0 0 15px #0284c7, 3px 3px 0px #ef4444;
+    letter-spacing: 6px;
+  }
+  #overlay p {
+    font-size: 16px;
+    color: #cbd5e1;
+    max-width: 460px;
+    line-height: 1.5;
+    margin: 8px 0;
+  }
+  .legend {
+    display: flex;
+    gap: 18px;
+    margin: 16px 0;
+    background: rgba(30, 41, 59, 0.7);
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    font-size: 14px;
+  }
+  .legend div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  button {
+    margin-top: 16px;
+    padding: 14px 34px;
+    font-size: 20px;
+    font-family: inherit;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(180deg, #ef4444, #b91c1c);
+    border: 2px solid #fca5a5;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #7f1d1d, 0 0 15px rgba(239, 68, 68, 0.5);
+    transition: transform 0.1s;
+  }
+  button:hover {
+    background: linear-gradient(180deg, #f87171, #dc2626);
+  }
+  button:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #7f1d1d;
+  }
+  #controls-bar {
+    margin-top: 12px;
+    width: 600px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  kbd {
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: #e2e8f0;
+    font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div id="arcade-cabinet">
+  <div id="hud">
+    <div class="hud-item">SCORE: <span id="scoreVal">0</span></div>
+    <div class="hud-item">STAGE: <span id="stageVal">1</span></div>
+    <div class="hud-item">DIAMONDS: <span id="diamondBonus" class="hud-bonus">NO</span></div>
+    <div class="hud-item">LIVES: <span id="livesVal" class="hud-lives">♥♥♥</span></div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="600" height="520"></canvas>
+    <div id="overlay">
+      <h1 id="overlayTitle">PANGO</h1>
+      <p id="overlayDesc">Туркај ги ледените блокови за да ги згмечиш чудовиштата Sno-Bees! Удри во ѕидот за да ги зашеметиш или спој ги 3-те дијаманти за супер бонус.</p>
+      <div class="legend">
+        <div><span class="dot" style="background:#38bdf8; border:1px solid #fff;"></span> Лед (се крши)</div>
+        <div><span class="dot" style="background:#facc15; box-shadow:0 0 6px #facc15;"></span> Дијамант</div>
+        <div><span class="dot" style="background:#ef4444;"></span> Sno-Bee</div>
+      </div>
+      <button id="startBtn">INSERT COIN / START</button>
+    </div>
+  </div>
+
+  <div id="controls-bar">
+    <div>Движење: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> или <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+    <div>Турни блок / Удри ѕид: <kbd>SPACE</kbd> или <kbd>Z</kbd></div>
+    <div>Звук: <kbd>M</kbd></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const scoreEl = document.getElementById('scoreVal');
+const stageEl = document.getElementById('stageVal');
+const livesEl = document.getElementById('livesVal');
+const diamondEl = document.getElementById('diamondBonus');
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlayTitle');
+const overlayDesc = document.getElementById('overlayDesc');
+const startBtn = document.getElementById('startBtn');
+
+// Grid settings: 15 cols x 13 rows, each tile 40x40 = 600x520
+const COLS = 15;
+const ROWS = 13;
+const TILE = 40;
+
+// Tile types
+const EMPTY = 0;
+const ICE = 1;
+const DIAMOND = 2;
+
+let grid = [];
+let score = 0;
+let stage = 1;
+let lives = 3;
+let gameState = 'MENU'; // MENU, PLAYING, STAGE_CLEAR, GAME_OVER
+let soundEnabled = true;
+let diamondBonusClaimed = false;
+let wallFlash = { side: null, timer: 0 };
+let particles = [];
+let floatingTexts = [];
+let slidingBlocks = [];
+let enemies = [];
+let animationFrameId = null;
+let lastTime = 0;
+
+// Audio Synthesizer (Web Audio API - zero external files)
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+}
+
+function playSound(type) {
+  if (!soundEnabled || !audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+
+  if (type === 'push') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else if (type === 'crush') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  } else if (type === 'squash') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(300, now);
+    osc.frequency.setValueAtTime(450, now + 0.06);
+    osc.frequency.setValueAtTime(650, now + 0.12);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  } else if (type === 'wall') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.15);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  } else if (type === 'diamond') {
+    osc.type = 'sine';
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((n, idx) => {
+      osc.frequency.setValueAtTime(n, now + idx * 0.08);
+    });
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  } else if (type === 'die') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(350, now);
+    osc.frequency.linearRampToValueAtTime(80, now + 0.55);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+    osc.start(now);
+    osc.stop(now + 0.55);
+  } else if (type === 'win') {
+    osc.type = 'square';
+    const melody = [440, 554, 659, 880, 659, 880];
+    melody.forEach((n, idx) => {
+      osc.frequency.setValueAtTime(n, now + idx * 0.1);
+    });
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+    osc.start(now);
+    osc.stop(now + 0.65);
+  }
+}
+
+// Player Object
+const player = {
+  gx: 7,
+  gy: 6,
+  px: 7 * TILE,
+  py: 6 * TILE,
+  dir: 'DOWN', // UP, DOWN, LEFT, RIGHT
+  moving: false,
+  targetGx: 7,
+  targetGy: 6,
+  speed: 190, // pixels per sec
+  pushAnim: 0,
+  invuln: 0
+};
+
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  keys[e.code] = true;
+
+  if (e.code === 'KeyM') {
+    soundEnabled = !soundEnabled;
+  }
+  if ((e.code === 'Space' || e.code === 'KeyZ') && gameState === 'PLAYING') {
+    handleAction();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+function addFloatingText(x, y, text, color = '#fff') {
+  floatingTexts.push({ x, y, text, color, life: 1.0 });
+}
+
+function spawnParticles(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 40 + Math.random() * 140;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 3 + Math.random() * 4,
+      color,
+      life: 0.4 + Math.random() * 0.3
+    });
+  }
+}
+
+function updateHUD() {
+  scoreEl.textContent = score;
+  stageEl.textContent = stage;
+  livesEl.textContent = '♥'.repeat(Math.max(0, lives));
+  diamondEl.textContent = diamondBonusClaimed ? '5000 PTS!' : '0/3';
+}
+
+function generateStage(stageNum) {
+  grid = Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY));
+  slidingBlocks = [];
+  enemies = [];
+  particles = [];
+  floatingTexts = [];
+  diamondBonusClaimed = false;
+
+  // Place random maze-like ice blocks
+  const density = Math.min(0.46, 0.32 + stageNum * 0.02);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      // Keep center clear for player
+      if (Math.abs(c - 7) <= 1 && Math.abs(r - 6) <= 1) continue;
+      if (Math.random() < density) {
+        grid[r][c] = ICE;
+      }
+    }
+  }
+
+  // Place 3 Diamond Blocks at distinct positions away from center
+  let diamondsPlaced = 0;
+  while (diamondsPlaced < 3) {
+    const r = 1 + Math.floor(Math.random() * (ROWS - 2));
+    const c = 1 + Math.floor(Math.random() * (COLS - 2));
+    if ((Math.abs(c - 7) > 2 || Math.abs(r - 6) > 2) && grid[r][c] !== DIAMOND) {
+      grid[r][c] = DIAMOND;
+      diamondsPlaced++;
+    }
+  }
+
+  // Reset player
+  player.gx = 7;
+  player.gy = 6;
+  player.px = 7 * TILE;
+  player.py = 6 * TILE;
+  player.moving = false;
+  player.dir = 'DOWN';
+  player.invuln = 2.0;
+
+  // Spawn Sno-Bees in corners/edges
+  const enemyCount = Math.min(7, 3 + stageNum);
+  const spawnPoints = [
+    { c: 0, r: 0 }, { c: COLS - 1, r: 0 },
+    { c: 0, r: ROWS - 1 }, { c: COLS - 1, r: ROWS - 1 },
+    { c: 7, r: 0 }, { c: 7, r: ROWS - 1 },
+    { c: 0, r: 6 }
+  ];
+
+  for (let i = 0; i < enemyCount; i++) {
+    const sp = spawnPoints[i % spawnPoints.length];
+    grid[sp.r][sp.c] = EMPTY;
+    enemies.push({
+      px: sp.c * TILE,
+      py: sp.r * TILE,
+      dir: ['LEFT', 'RIGHT', 'UP', 'DOWN'][Math.floor(Math.random() * 4)],
+      speed: 75 + Math.min(65, stageNum * 8),
+      stunned: 0,
+      squashed: false,
+      animTimer: Math.random() * 5,
+      breakCooldown: 0
+    });
+  }
+
+  updateHUD();
+}
+
+function getDirDelta(dir) {
+  if (dir === 'UP') return { dx: 0, dy: -1 };
+  if (dir === 'DOWN') return { dx: 0, dy: 1 };
+  if (dir === 'LEFT') return { dx: -1, dy: 0 };
+  if (dir === 'RIGHT') return { dx: 1, dy: 0 };
+  return { dx: 0, dy: 0 };
+}
+
+function isTileBlocked(c, r) {
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return true;
+  if (grid[r][c] !== EMPTY) return true;
+  for (const sb of slidingBlocks) {
+    const sc = Math.round(sb.px / TILE);
+    const sr = Math.round(sb.py / TILE);
+    if (sc === c && sr === r) return true;
+  }
+  return false;
+}
+
+function handleAction() {
+  player.pushAnim = 0.18;
+  const { dx, dy } = getDirDelta(player.dir);
+  const targetC = player.gx + dx;
+  const targetR = player.gy + dy;
+
+  // 1. Check if player is facing an outer wall -> Vibrate wall to stun nearby Sno-Bees
+  if (targetC < 0 || targetC >= COLS || targetR < 0 || targetR >= ROWS) {
+    playSound('wall');
+    let side = 'TOP';
+    if (targetR >= ROWS) side = 'BOTTOM';
+    if (targetC < 0) side = 'LEFT';
+    if (targetC >= COLS) side = 'RIGHT';
+    wallFlash = { side, timer: 0.3 };
+
+    enemies.forEach(en => {
+      if (en.squashed) return;
+      const ec = Math.round(en.px / TILE);
+      const er = Math.round(en.py / TILE);
+      if ((side === 'TOP' && er === 0) ||
+          (side === 'BOTTOM' && er === ROWS - 1) ||
+          (side === 'LEFT' && ec === 0) ||
+          (side === 'RIGHT' && ec === COLS - 1)) {
+        en.stunned = 4.0;
+        addFloatingText(en.px + 20, en.py, 'STUN!', '#facc15');
+      }
+    });
+    return;
+  }
+
+  // 2. Check if there is a block in front of player
+  const tileType = grid[targetR][targetC];
+  if (tileType === ICE || tileType === DIAMOND) {
+    const nextC = targetC + dx;
+    const nextR = targetR + dy;
+
+    // Can it slide?
+    if (!isTileBlocked(nextC, nextR)) {
+      playSound('push');
+      grid[targetR][targetC] = EMPTY;
+      slidingBlocks.push({
+        type: tileType,
+        px: targetC * TILE,
+        py: targetR * TILE,
+        dx,
+        dy,
+        speed: 440,
+        combo: 0
+      });
+    } else {
+      // Blocked right behind: crush if ICE, cannot crush DIAMOND
+      if (tileType === ICE) {
+        playSound('crush');
+        grid[targetR][targetC] = EMPTY;
+        spawnParticles(targetC * TILE + 20, targetR * TILE + 20, '#38bdf8', 16);
+        score += 30;
+        updateHUD();
+      } else {
+        playSound('wall');
+      }
+    }
+  }
+}
+
+function checkDiamondAlignment() {
+  if (diamondBonusClaimed) return;
+  const diamonds = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] === DIAMOND) diamonds.push({ c, r });
+    }
+  }
+  if (diamonds.length < 3) return;
+
+  // Check horizontal line of 3
+  diamonds.sort((a, b) => a.r - b.r || a.c - b.c);
+  const horizontal = (diamonds[0].r === diamonds[1].r && diamonds[1].r === diamonds[2].r &&
+                      diamonds[1].c === diamonds[0].c + 1 && diamonds[2].c === diamonds[1].c + 1);
+
+  diamonds.sort((a, b) => a.c - b.c || a.r - b.r);
+  const vertical = (diamonds[0].c === diamonds[1].c && diamonds[1].c === diamonds[2].c &&
+                    diamonds[1].r === diamonds[0].r + 1 && diamonds[2].r === diamonds[1].r + 1);
+
+  if (horizontal || vertical) {
+    diamondBonusClaimed = true;
+    playSound('diamond');
+    score += 5000;
+    addFloatingText(diamonds[1].c * TILE + 20, diamonds[1].r * TILE, 'DIAMOND BONUS +5000!', '#facc15');
+    spawnParticles(diamonds[1].c * TILE + 20, diamonds[1].r * TILE + 20, '#facc15', 30);
+
+    // Stun all enemies on screen
+    enemies.forEach(en => {
+      if (!en.squashed) en.stunned = 5.0;
+    });
+    updateHUD();
+  }
+}
+
+function updatePlayer(dt) {
+  if (player.pushAnim > 0) player.pushAnim -= dt;
+  if (player.invuln > 0) player.invuln -= dt;
+
+  if (!player.moving) {
+    let desiredDir = null;
+    if (keys['ArrowUp'] || keys['KeyW']) desiredDir = 'UP';
+    else if (keys['ArrowDown'] || keys['KeyS']) desiredDir = 'DOWN';
+    else if (keys['ArrowLeft'] || keys['KeyA']) desiredDir = 'LEFT';
+    else if (keys['ArrowRight'] || keys['KeyD']) desiredDir = 'RIGHT';
+
+    if (desiredDir) {
+      player.dir = desiredDir;
+      const { dx, dy } = getDirDelta(desiredDir);
+      const nc = player.gx + dx;
+      const nr = player.gy + dy;
+      if (!isTileBlocked(nc, nr)) {
+        player.targetGx = nc;
+        player.targetGy = nr;
+        player.moving = true;
+      }
+    }
+  }
+
+  if (player.moving) {
+    const tx = player.targetGx * TILE;
+    const ty = player.targetGy * TILE;
+    const diffX = tx - player.px;
+    const diffY = ty - player.py;
+    const dist = Math.hypot(diffX, diffY);
+    const step = player.speed * dt;
+
+    if (dist <= step) {
+      player.px = tx;
+      player.py = ty;
+      player.gx = player.targetGx;
+      player.gy = player.targetGy;
+      player.moving = false;
+    } else {
+      player.px += (diffX / dist) * step;
+      player.py += (diffY / dist) * step;
+    }
+  }
+}
+
+function updateSlidingBlocks(dt) {
+  for (let i = slidingBlocks.length - 1; i >= 0; i--) {
+    const sb = slidingBlocks[i];
+    sb.px += sb.dx * sb.speed * dt;
+    sb.py += sb.dy * sb.speed * dt;
+
+    // Check collision with enemies
+    enemies.forEach(en => {
+      if (!en.squashed) {
+        if (Math.abs(en.px - sb.px) < TILE * 0.75 && Math.abs(en.py - sb.py) < TILE * 0.75) {
+          en.squashed = true;
+          sb.combo++;
+          const pts = 400 * sb.combo;
+          score += pts;
+          playSound('squash');
+          spawnParticles(en.px + 20, en.py + 20, '#ef4444', 18);
+          addFloatingText(en.px + 20, en.py, `+${pts}`, '#4ade80');
+          updateHUD();
+        }
+      }
+    });
+
+    // Check next grid cell ahead
+    const leadX = sb.px + (sb.dx > 0 ? TILE - 1 : (sb.dx < 0 ? 0 : TILE / 2));
+    const leadY = sb.py + (sb.dy > 0 ? TILE - 1 : (sb.dy < 0 ? 0 : TILE / 2));
+    const c = Math.floor(leadX / TILE);
+    const r = Math.floor(leadY / TILE);
+
+    let hitObstacle = false;
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) {
+      hitObstacle = true;
+    } else if (grid[r][c] !== EMPTY) {
+      hitObstacle = true;
+    } else {
+      // Check against other sliding blocks
+      for (let j = 0; j < slidingBlocks.length; j++) {
+        if (i === j) continue;
+        const other = slidingBlocks[j];
+        if (Math.abs(sb.px - other.px) < TILE - 2 && Math.abs(sb.py - other.py) < TILE - 2) {
+          hitObstacle = true;
+          break;
+        }
+      }
+    }
+
+    if (hitObstacle) {
+      // Snap back to valid empty cell
+      const stopC = Math.round((sb.px - sb.dx * 10) / TILE);
+      const stopR = Math.round((sb.py - sb.dy * 10) / TILE);
+      const finalC = Math.max(0, Math.min(COLS - 1, stopC));
+      const finalR = Math.max(0, Math.min(ROWS - 1, stopR));
+      grid[finalR][finalC] = sb.type;
+      slidingBlocks.splice(i, 1);
+      if (sb.type === DIAMOND) {
+        checkDiamondAlignment();
+      }
+    }
+  }
+}
+
+function updateEnemies(dt) {
+  enemies.forEach(en => {
+    if (en.squashed) return;
+    en.animTimer += dt * 8;
+    if (en.breakCooldown > 0) en.breakCooldown -= dt;
+
+    if (en.stunned > 0) {
+      en.stunned -= dt;
+      // Player can walk over stunned enemy to squash it
+      if (Math.abs(en.px - player.px) < TILE * 0.7 && Math.abs(en.py - player.py) < TILE * 0.7) {
+        en.squashed = true;
+        score += 200;
+        playSound('squash');
+        spawnParticles(en.px + 20, en.py + 20, '#facc15', 16);
+        addFloatingText(en.px + 20, en.py, '+200', '#facc15');
+        updateHUD();
+      }
+      return;
+    }
+
+    // Check collision with player
+    if (player.invuln <= 0 && Math.abs(en.px - player.px) < TILE * 0.65 && Math.abs(en.py - player.py) < TILE * 0.65) {
+      handlePlayerHit();
+      return;
+    }
+
+    // Grid aligned decision making
+    const alignedX = Math.abs(en.px - Math.round(en.px / TILE) * TILE) < 2;
+    const alignedY = Math.abs(en.py - Math.round(en.py / TILE) * TILE) < 2;
+
+    if (alignedX && alignedY) {
+      en.px = Math.round(en.px / TILE) * TILE;
+      en.py = Math.round(en.py / TILE) * TILE;
+      const ec = en.px / TILE;
+      const er = en.py / TILE;
+
+      const dirs = ['UP', 'DOWN', 'LEFT', 'RIGHT'];
+      const validDirs = dirs.filter(d => {
+        const { dx, dy } = getDirDelta(d);
+        return !isTileBlocked(ec + dx, er + dy);
+      });
+
+      const { dx: curDx, dy: curDy } = getDirDelta(en.dir);
+      const frontC = ec + curDx;
+      const frontR = er + curDy;
+
+      // Occasionally break an ice block if stuck or chasing
+      if (frontC >= 0 && frontC < COLS && frontR >= 0 && frontR < ROWS &&
+          grid[frontR][frontC] === ICE && en.breakCooldown <= 0 && Math.random() < 0.22) {
+        grid[frontR][frontC] = EMPTY;
+        en.breakCooldown = 3.0;
+        spawnParticles(frontC * TILE + 20, frontR * TILE + 20, '#38bdf8', 8);
+      } else if (isTileBlocked(frontC, frontR) || Math.random() < 0.25) {
+        if (validDirs.length > 0) {
+          // Bias towards player slightly
+          validDirs.sort((a, b) => {
+            const da = getDirDelta(a);
+            const db = getDirDelta(b);
+            const distA = Math.hypot((ec + da.dx) * TILE - player.px, (er + da.dy) * TILE - player.py);
+            const distB = Math.hypot((ec + db.dx) * TILE - player.px, (er + db.dy) * TILE - player.py);
+            return (distA - distB) + (Math.random() - 0.5) * 180;
+          });
+          en.dir = validDirs[0];
+        }
+      }
+    }
+
+    const { dx, dy } = getDirDelta(en.dir);
+    const nextPx = en.px + dx * en.speed * dt;
+    const nextPy = en.py + dy * en.speed * dt;
+    const checkC = Math.round(nextPx / TILE);
+    const checkR = Math.round(nextPy / TILE);
+
+    if (!isTileBlocked(checkC, checkR)) {
+      en.px = Math.max(0, Math.min((COLS - 1) * TILE, nextPx));
+      en.py = Math.max(0, Math.min((ROWS - 1) * TILE, nextPy));
+    } else {
+      en.px = Math.round(en.px / TILE) * TILE;
+      en.py = Math.round(en.py / TILE) * TILE;
+    }
+  });
+
+  // Remove squashed enemies & check stage clear
+  enemies = enemies.filter(e => !e.squashed);
+  if (enemies.length === 0 && gameState === 'PLAYING') {
+    gameState = 'STAGE_CLEAR';
+    playSound('win');
+    score += 1000;
+    updateHUD();
+    setTimeout(() => {
+      stage++;
+      generateStage(stage);
+      gameState = 'PLAYING';
+    }, 1600);
+  }
+}
+
+function handlePlayerHit() {
+  playSound('die');
+  lives--;
+  updateHUD();
+  spawnParticles(player.px + 20, player.py + 20, '#fff', 25);
+
+  if (lives <= 0) {
+    gameState = 'GAME_OVER';
+    overlayTitle.textContent = 'GAME OVER';
+    overlayDesc.textContent = `Освоивте ${score} поени и стигнавте до ниво ${stage}!`;
+    startBtn.textContent = 'ИГРАЈ ПОВТОРНО';
+    overlay.style.display = 'flex';
+  } else {
+    player.gx = 7;
+    player.gy = 6;
+    player.px = 7 * TILE;
+    player.py = 6 * TILE;
+    player.moving = false;
+    player.invuln = 2.5;
+  }
+}
+
+function updateEffects(dt) {
+  if (wallFlash.timer > 0) wallFlash.timer -= dt;
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 35 * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function drawBlock(x, y, type) {
+  const pad = 2;
+  const size = TILE - pad * 2;
+  if (type === ICE) {
+    const grad = ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+    grad.addColorStop(0, '#7dd3fc');
+    grad.addColorStop(0.5, '#0284c7');
+    grad.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x + pad, y + pad, size, size);
+
+    // Highlight border
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + pad + 1, y + pad + 1, size - 2, size - 2);
+
+    // Inner ice shine
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 6);
+    ctx.lineTo(x + 20, y + 6);
+    ctx.lineTo(x + 6, y + 20);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === DIAMOND) {
+    const grad = ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.5, '#eab308');
+    grad.addColorStop(1, '#a16207');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x + pad, y + pad, size, size);
+
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + pad + 1, y + pad + 1, size - 2, size - 2);
+
+    // Diamond emblem in center
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(x + 20, y + 8);
+    ctx.lineTo(x + 31, y + 20);
+    ctx.lineTo(x + 20, y + 32);
+    ctx.lineTo(x + 9, y + 20);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawPlayer() {
+  if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
+
+  const cx = player.px + TILE / 2;
+  const cy = player.py + TILE / 2;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Body (Cute red/white arcade penguin-hero)
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(0, 2, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // White belly / face
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 4, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes based on direction
+  let ex = 0, ey = -2;
+  if (player.dir === 'LEFT') ex = -4;
+  if (player.dir === 'RIGHT') ex = 4;
+  if (player.dir === 'UP') ey = -6;
+  if (player.dir === 'DOWN') ey = 0;
+
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(ex - 4, ey, 2.3, 0, Math.PI * 2);
+  ctx.arc(ex + 4, ey, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Yellow beak
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.moveTo(ex - 4, ey + 4);
+  ctx.lineTo(ex + 4, ey + 4);
+  ctx.lineTo(ex, ey + 9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Push hands animation
+  if (player.pushAnim > 0) {
+    const { dx, dy } = getDirDelta(player.dir);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(dx * 17, dy * 17, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawEnemies() {
+  enemies.forEach(en => {
+    const cx = en.px + TILE / 2;
+    const cy = en.py + TILE / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (en.stunned > 0) {
+      // Stunned flashing blue/yellow
+      ctx.fillStyle = Math.floor(en.stunned * 10) % 2 === 0 ? '#38bdf8' : '#facc15';
+    } else {
+      ctx.fillStyle = '#22c55e';
+    }
+
+    // Sno-Bee monster shape
+    const wobble = Math.sin(en.animTimer) * 2;
+    ctx.beginPath();
+    ctx.arc(0, wobble, 14, Math.PI, 0);
+    ctx.lineTo(14, 13);
+    ctx.lineTo(7, 9);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-7, 9);
+    ctx.lineTo(-14, 13);
+    ctx.closePath();
+    ctx.fill();
+
+    // Horns
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.moveTo(-10, -10 + wobble);
+    ctx.lineTo(-5, -18 + wobble);
+    ctx.lineTo(-2, -11 + wobble);
+    ctx.moveTo(10, -10 + wobble);
+    ctx.lineTo(5, -18 + wobble);
+    ctx.lineTo(2, -11 + wobble);
+    ctx.fill();
+
+    // Angry eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-5, -2 + wobble, 4, 0, Math.PI * 2);
+    ctx.arc(5, -2 + wobble, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(-5, -2 + wobble, 2, 0, Math.PI * 2);
+    ctx.arc(5, -2 + wobble, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle arcade floor grid
+  ctx.strokeStyle = 'rgba(30, 58, 138, 0.22)';
+  ctx.lineWidth = 1;
+  for (let c = 1; c < COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(c * TILE, 0);
+    ctx.lineTo(c * TILE, canvas.height);
+    ctx.stroke();
+  }
+  for (let r = 1; r < ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * TILE);
+    ctx.lineTo(canvas.width, r * TILE);
+    ctx.stroke();
+  }
+
+  // Wall stun flash effect
+  if (wallFlash.timer > 0) {
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.65)';
+    if (wallFlash.side === 'TOP') ctx.fillRect(0, 0, canvas.width, 8);
+    if (wallFlash.side === 'BOTTOM') ctx.fillRect(0, canvas.height - 8, canvas.width, 8);
+    if (wallFlash.side === 'LEFT') ctx.fillRect(0, 0, 8, canvas.height);
+    if (wallFlash.side === 'RIGHT') ctx.fillRect(canvas.width - 8, 0, 8, canvas.height);
+  }
+
+  // Static grid blocks
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] !== EMPTY) {
+        drawBlock(c * TILE, r * TILE, grid[r][c]);
+      }
+    }
+  }
+
+  // Sliding blocks
+  slidingBlocks.forEach(sb => {
+    drawBlock(sb.px, sb.py, sb.type);
+  });
+
+  drawEnemies();
+  drawPlayer();
+
+  // Particles
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life * 1.5);
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  });
+  ctx.globalAlpha = 1;
+
+  // Floating score texts
+  floatingTexts.forEach(ft => {
+    ctx.font = 'bold 16px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  });
+
+  if (gameState === 'STAGE_CLEAR') {
+    ctx.fillStyle = 'rgba(7, 11, 25, 0.72)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 38px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText(`STAGE ${stage} CLEAR!`, canvas.width / 2, canvas.height / 2 - 10);
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 20px Courier New';
+    ctx.fillText('STAGE BONUS +1000', canvas.width / 2, canvas.height / 2 + 28);
+  }
+}
+
+function gameLoop(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+  lastTime = timestamp;
+
+  if (gameState === 'PLAYING') {
+    updatePlayer(dt);
+    updateSlidingBlocks(dt);
+    updateEnemies(dt);
+  }
+  updateEffects(dt);
+  draw();
+
+  animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener('click', () => {
+  initAudio();
+  score = 0;
+  stage = 1;
+  lives = 3;
+  generateStage(stage);
+  gameState = 'PLAYING';
+  overlay.style.display = 'none';
+  lastTime = performance.now();
+  if (!animationFrameId) {
+    animationFrameId = requestAnimationFrame(gameLoop);
+  }
+});
+
+// Initial background draw
+generateStage(1);
+draw();
+</script>
+</body>
+</html>
