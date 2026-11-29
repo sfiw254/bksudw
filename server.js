@@ -12,16 +12,10 @@ app.get("/termini/slots", (req, res) => routeSlots(req, res))
 app.get("/termini/sub", (req, res) => routeSub(req, res))
 app.get("/termini/unsub", (req, res) => routeUnsub(req, res))
 
-// // Log heap memory in MB every x seconds
-// setInterval(() => {
-//   const usedMB = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2)
-//   console.log(`Memory: ${usedMB} MB`)
-// }, 60000).unref() // .unref() lets Node exit cleanly if the main loop stops
-
 app.listen(3000, () => {
   console.log(`Server is running on port 3000...`)
-  readSubs()
   updateDB()
+  readSubs()
   check()
   check2()
 })
@@ -32,7 +26,7 @@ async function routeSlots(req, res) {
     res.send(data)
   } catch (err) {
     console.log("ERR routeSlots", err.message)
-    res.status(400).send()
+    res.status(400).send("err")
   }
 }
 
@@ -405,7 +399,6 @@ function updateSubs() {
 }
 
 function readSubs() {
-  console.log("reading subs...")
   axios("https://api.jsonbin.io/v3/b/6a96b3a9da38895dfe2a8a82", {
     headers: {
       "Content-Type": "application/json",
@@ -482,6 +475,13 @@ function shouldCheck() {
   }
 }
 
+function heapMemory() {
+  setInterval(() => {
+    const usedMB = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2)
+    console.log(`Memory: ${usedMB} MB`)
+  }, 60000).unref() // .unref() lets Node exit cleanly if the main loop stops
+}
+
 setInterval(function () {
   axios("https://sfiw.onrender.com")
     .then((res) => res)
@@ -548,9 +548,8 @@ async function readFollowed() {
 }
 
 function checkFollowed() {
-  const day = new Date().getDay()
   const hour = new Date().getHours()
-  if (!day || hour < 8 || hour > 23) {
+  if (hour < 7 || hour > 22) {
     return false
   }
   followed = followed.filter((el) => el !== "dummy")
