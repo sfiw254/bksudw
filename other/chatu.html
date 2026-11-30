@@ -5,210 +5,105 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Chatu</title>
     <style>
-      input,
-      #add,
-      #refresh {
-        margin-bottom: 0.5rem;
-        padding: 0.35rem;
+      body {
+        margin: 0;
+      }
+
+      #content {
+        display: flex;
+        flex-wrap: wrap;
       }
 
       .cam {
-        display: inline-block;
+        order: 0;
         border: solid 0.1rem lightgray;
-      }
-
-      .cam.zoomed {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 10;
-        background: #fff;
-        border: none;
+        box-sizing: border-box;
       }
 
       img {
-        width: 195px;
-        height: 110px;
-      }
-
-      .cam.zoomed img {
-        width: min(90vw, 160vh);
+        max-width: 99vw;
         height: auto;
       }
 
-      .cam.zoomed button {
-        zoom: 1.15;
+      .cam:has(> img[style*="visibility: hidden"]) {
+        order: 1;
+        width: max-content;
+        height: fit-content;
+        white-space: nowrap;
+        margin-right: 100%;
       }
 
-      #backdrop {
+      .cam img[style*="hidden"],
+      .cam img[style*="hidden"] + br {
         display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.85);
-        z-index: 9;
-      }
-
-      body:has(.cam.zoomed) #backdrop {
-        display: block;
       }
 
       .hide {
         display: none;
-      }
-
-      @media (max-width: 768px) {
-        img {
-          width: 135px;
-          height: 76px;
-        }
       }
     </style>
   </head>
 
   <body>
     <input />
-    <button id="add" onclick="clickAdd()">Add</button>
-    <button id="refresh" onclick="clickRefresh()">Refresh</button>
-    <div class="content"></div>
-    <div id="backdrop" onclick="unzoom()"></div>
+    <button id="add">Add</button>
+    <button id="refresh">Refresh</button>
+    <div id="content"></div>
     <script>
-      let users, followed
-      let refreshTimeout, refreshInterval
+      let users = [],
+        followed = [],
+        refreshInterval,
+        clickTimer
 
-      init()
+      getUsers()
 
-      async function init() {
-        const res = await fetch("https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9", {
+      async function getUsers() {
+        await fetch("https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9", {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
             "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
           }
         })
-        const data = await res.json()
-        users = data.record
-        renderUsers()
-        const res2 = await fetch("/chatu?l=123")
-        const data2 = await res2.json()
-        followed = data2
-        renderFollowed()
+          .then((res) => res.json())
+          .then((data) => (users = data.record))
+        await fetch("/chatu?l=123")
+          .then((res) => {
+            if (res.ok) {
+              return res.json()
+            } else {
+              return []
+            }
+          })
+          .then((data) => (followed = data))
+          .catch((err) => err)
+        makeCams()
+        refreshContent()
       }
 
-      function renderUsers() {
+      function makeCams() {
         let html = ``
         users.forEach((el) => {
-          html += `<div class="cam" id="${el}">
-        <img class="${el}" src="https://jpeg.live.mmcdn.com/stream?room=${el}&f=${Math.random()}" onload="imgLoad(this)" onerror="imgError(this)" onclick="imgClick('${el}')" onmouseover="imgOver('${el}')" onmouseout = "imgOut('${el}')"><br>
-        <button id="remove" onclick="removeClick('${el}')">🗑️</button>
-        <button id="title" onclick="titleClick('${el}')">${el}</button>
-        <button id="follow" class="" onclick="followClick('${el}')">★</button>
-        <button id="unfollow" class="hide" onclick="unfollowClick('${el}')">⭐</button>
-      </div>`
+          html += `<div id="${el}" class="cam">
+          <img onload="this.style.visibility='visible'" onerror="this.style.visibility='hidden'"><br>
+          <button id="remove">🗑️</button>
+          <button id="search">${el}</button>
+          <button id="follow" class="hide">★</button>
+          <button id="unfollow" class="hide">⭐</button>
+        </div>`
         })
-        document.querySelector(".content").innerHTML = html
-        document.querySelector("input").placeholder = `${users.length} cams`
-      }
-
-      function renderFollowed() {
+        document.querySelector("#content").innerHTML = html
         document.querySelectorAll(".cam").forEach((el) => {
           if (followed.includes(el.id)) {
             el.querySelector("#unfollow").classList.remove("hide")
-            el.querySelector("#follow").classList.add("hide")
           } else {
             el.querySelector("#follow").classList.remove("hide")
-            el.querySelector("#unfollow").classList.add("hide")
           }
         })
+        document.querySelector("input").placeholder = `${users.length} cams`
       }
 
-      function imgError(img) {
-        img.style.visibility = "hidden"
-      }
-
-      function imgLoad(img) {
-        img.parentElement.parentElement.prepend(img.parentElement)
-        img.onload = null
-      }
-
-      function imgClick(user) {
-        const cam = document.getElementById(user)
-        if (cam.classList.contains("zoomed")) {
-          window.open("https://chaturbate.com/" + user, "_blank", "noopener,noreferrer")
-        } else {
-          cam.classList.add("zoomed")
-          cam.classList.add("zoomed2")
-        }
-      }
-
-      function imgOver(user) {
-        clearTimeout(refreshTimeout)
-        refreshTimeout = setTimeout(() => {
-          const img = document.querySelector(`img.${user}`)
-          if (img.complete && img.naturalWidth > 0) {
-            img.src = img.src.split("f=")[0] + "f=" + Math.random()
-            clearInterval(refreshInterval)
-            refreshInterval = setInterval(() => {
-              const img = document.querySelector(`img.${user}`)
-              img.src = img.src.split("f=")[0] + "f=" + Math.random()
-            }, 200)
-          }
-        }, 300)
-      }
-
-      function imgOut(user) {
-        if (document.querySelector(".cam.zoomed")) return
-        clearTimeout(refreshTimeout)
-        clearInterval(refreshInterval)
-      }
-
-      function titleClick(user) {
-        window.open("https://www.google.com/search?udm=2&tbs=isz:l&q=" + user + " porn", "_blank", "noopener,noreferrer")
-      }
-
-      function removeClick(user) {
-        if (window.confirm("Sure to remove?")) {
-          users = users.filter((el) => el !== user)
-          updateBin()
-        }
-      }
-
-      function followClick(user) {
-        if (window.confirm("Sure to follow?")) {
-          fetch(`/chatu?f=${user}`).then((res) => window.location.reload())
-        }
-      }
-
-      function unfollowClick(user) {
-        if (window.confirm("Sure to unfollow?")) {
-          fetch(`/chatu?u=${user}`).then((res) => window.location.reload())
-        }
-      }
-
-      function clickAdd() {
-        input = document.querySelector("input")
-        if (input.value) {
-          if (window.confirm("Sure to add?")) {
-            users.unshift(input.value)
-            users = [...new Set(users)]
-            updateBin()
-          }
-        }
-      }
-
-      function clickRefresh() {
-        document.querySelectorAll("img").forEach((el) => {
-          el.src = el.src.split("f=")[0] + "f=" + Math.random()
-        })
-      }
-
-      function unzoom() {
-        document.querySelector(".cam.zoomed")?.classList.remove("zoomed")
-        document.getElementById("backdrop").classList.add("hide")
-        imgOut()
-      }
-
-      function updateBin() {
+      function updateUsers() {
         fetch("https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9", {
           method: "PUT",
           headers: {
@@ -219,9 +114,86 @@
         }).then((res) => window.location.reload())
       }
 
-      document.addEventListener("keydown", (e) => e.key === "Escape" && unzoom())
-      // document.addEventListener("dblclick", (e) => console.log(e.target))
-      // document.addEventListener("dblclick", (e) => e.target.tagName === "IMG" && console.log("Double-clicked image:", e.target.src))
+      function refreshContent(img) {
+        if (!img) {
+          document.querySelectorAll("img").forEach((el) => {
+            el.src = "https://jpeg.live.mmcdn.com/stream?room=" + el.parentElement.id + "&f=" + Math.random()
+          })
+          return
+        }
+        clearInterval(refreshInterval)
+        refreshInterval = setInterval(() => {
+          if (img.complete && img.naturalWidth > 0) {
+            img.src = "https://jpeg.live.mmcdn.com/stream?room=" + img.parentElement.id + "&f=" + Math.random()
+          }
+        }, 1200)
+      }
+
+      document.addEventListener("click", (e) => {
+        if (e.target.id === "add") {
+          //add user
+          input = document.querySelector("input")
+          if (input.value) {
+            if (window.confirm("Sure to add?")) {
+              users.unshift(input.value)
+              users = [...new Set(users)]
+              updateUsers()
+            }
+          }
+        } else if (e.target.id === "remove") {
+          //remove user
+          if (window.confirm("Sure to remove?")) {
+            users = users.filter((el) => el !== e.target.parentElement.id)
+            updateUsers()
+          }
+        } else if (e.target.id === "follow") {
+          //follow user
+          if (window.confirm("Sure to follow?")) {
+            fetch(`/chatu?f=${e.target.parentElement.id}`).then((res) => window.location.reload())
+          }
+        } else if (e.target.id === "unfollow") {
+          //unfollow user
+          if (window.confirm("Sure to unfollow?")) {
+            fetch(`/chatu?u=${e.target.parentElement.id}`).then((res) => window.location.reload())
+          }
+        } else if (e.target.tagName === "IMG") {
+          //open Chatu URL
+          window.open("https://chaturbate.com/" + e.target.parentElement.id, "_blank", "noopener,noreferrer")
+        } else if (e.target.id === "search") {
+          //open google search
+          window.open("https://www.google.com/search?udm=2&tbs=isz:l&q=" + e.target.parentElement.id + " porn", "_blank", "noopener,noreferrer")
+        } else if (e.target.id === "refresh") {
+          //refresh content
+          refreshContent()
+        }
+      })
+
+      // document.addEventListener("pointerdown", (e) => e.target.closest(".cam") && startAction())
+      // window.addEventListener("pointerup", stopAction)
+      // window.addEventListener("pointercancel", stopAction)
+      // document.addEventListener("click", (e) => e.target.closest(".cam") && handleClick())
+
+      // function startAction() {
+      //   timer = setTimeout(() => {
+      //     timer = null
+      //     console.log("drzham")
+      //   }, 200)
+      // }
+
+      // function stopAction() {
+      //   clearTimeout(timer)
+      //   if (timer === null) {
+      //     console.log("pushtam")
+      //   }
+      // }
+
+      // function handleClick() {
+      //   if (timer === null) {
+      //     timer = undefined
+      //     return
+      //   }
+      //   console.log("kliknav")
+      // }
     </script>
   </body>
 </html>

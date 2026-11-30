@@ -271,8 +271,8 @@ async function getSlots(id) {
 
 function notify(id, name) {
   subs[id].forEach((el) => {
-    const subject = `${name} има нови термини`
-    const plain = `${name} има нови термини:
+    const subject = `${name} има слободни термини`
+    const plain = `${name} има слободни термини:
 https://sfiw.onrender.com/termini/slots.html?id=${id}
 
 
@@ -311,9 +311,6 @@ function sendMaileroo(to, subject, plain) {
 
 // function filterSubs(req, res) {
 //   let list = []
-//   if (!req.query.email) {
-//     return
-//   }
 //   for (const property in subs) {
 //     subs[property].forEach((el) => {
 //       if (el.email == req.query.email) {
@@ -412,7 +409,10 @@ function readSubs() {
       fs.writeFileSync("subs2.json", JSON.stringify(subs2))
       console.log("readSubs", res.status)
     })
-    .catch((err) => console.log("ERR readSubs", err.message))
+    .catch((err) => {
+      console.log("ERR readSubs", err.message)
+      setTimeout(readSubs, 1000 * 60)
+    })
 }
 
 function IDinfo(id) {
@@ -468,7 +468,7 @@ function IDinfo(id) {
 function shouldCheck() {
   const day = new Date().getDay()
   const hour = new Date().getHours()
-  if (!day || hour < 6 || hour > 19) {
+  if (!day || hour > 19 || hour < 6) {
     return false
   } else {
     return true
@@ -479,7 +479,7 @@ function heapMemory() {
   setInterval(() => {
     const usedMB = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2)
     console.log(`Memory: ${usedMB} MB`)
-  }, 60000).unref() // .unref() lets Node exit cleanly if the main loop stops
+  }, 1000 * 60).unref() // .unref() lets Node exit cleanly if the main loop stops
 }
 
 setInterval(function () {
@@ -544,12 +544,15 @@ async function readFollowed() {
     .then((res) => {
       followed = res.data.record
     })
-    .catch((err) => console.log("ERR readFollowed", err.message))
+    .catch((err) => {
+      console.log("ERR readFollowed", err.message)
+      setTimeout(readFollowed, 1000 * 60)
+    })
 }
 
 function checkFollowed() {
   const hour = new Date().getHours()
-  if (hour < 7 || hour > 22) {
+  if (hour > 22 || hour < 7) {
     return false
   }
   followed = followed.filter((el) => el !== "dummy")
