@@ -97,6 +97,7 @@
           <button onclick="searchUser(this)">${el}</button>
           <button id="follow" class="hide" onclick="followUser(this)">★</button>
           <button id="unfollow" class="hide" onclick="unfollowUser(this)">⭐</button>
+          <button onclick="pip(this)">📺</button>
         </div>`
         })
         document.querySelector("#content").innerHTML = html
@@ -155,8 +156,8 @@
 
       function openStream(button) {
         if (button.parentElement.classList.contains("zoom")) {
-          window.open("https://chaturbate.com/" + button.parentElement.id, "_blank", "noopener,noreferrer")
-          return
+          // window.open("https://chaturbate.com/" + button.parentElement.id, "_blank", "noopener,noreferrer")
+          // return
         }
         button.parentElement.classList.add("zoom")
         zoomedCam && zoomedCam.classList.remove("zoom")
@@ -176,6 +177,36 @@
             el.src = "https://jpeg.live.mmcdn.com/stream?room=" + el.parentElement.id + "&f=" + Math.random()
           })
         }
+      }
+
+      // async function pip(btn) {
+      //   const img = btn.parentElement.querySelector("img")
+      //   refreshContent(img)
+      //   const w = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
+      //   w.document.body.style.cssText = "margin:0;overflow:hidden"
+      //   const p = w.document.createElement("img")
+      //   p.style.width = "100%"
+      //   w.document.body.append(p)
+      //   img.addEventListener("load", () => (p.src = img.src))
+      // }
+
+      async function pip(btn) {
+        const box = document.createElement("div")
+        box.id = btn.parentElement.id
+        const img = document.createElement("img")
+        box.append(img)
+
+        const w = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
+        w.document.body.style.cssText = "margin:0;overflow:hidden"
+        const p = w.document.createElement("img")
+        p.style.cssText = "width:100%;height:100vh;object-fit:cover"
+        w.document.body.append(p)
+        img.addEventListener("load", () => (p.src = img.src))
+
+        const i = setInterval(() => {
+          img.src = btn.parentElement.querySelector("img").src.split("&f=")[0] + "&f=" + Math.random()
+        }, 200)
+        w.addEventListener("pagehide", () => clearInterval(i))
       }
     </script>
   </body>
