@@ -398,14 +398,8 @@
         statusEl.classList.add("visible")
 
         try {
-          await loadScript([
-            ["https:/", "cdn.jsdelivr.net", "npm", "three@0.147.0", "build", "three.min.js"].join("/"),
-            ["https:/", "unpkg.com", "three@0.147.0", "build", "three.min.js"].join("/")
-          ])
-          await loadScript([
-            ["https:/", "cdn.jsdelivr.net", "npm", "three@0.147.0", "examples", "js", "loaders", "GLTFLoader.js"].join("/"),
-            ["https:/", "unpkg.com", "three@0.147.0", "examples", "js", "loaders", "GLTFLoader.js"].join("/")
-          ])
+          await loadScript([["https:/", "cdn.jsdelivr.net", "npm", "three@0.147.0", "build", "three.min.js"].join("/"), ["https:/", "unpkg.com", "three@0.147.0", "build", "three.min.js"].join("/")])
+          await loadScript([["https:/", "cdn.jsdelivr.net", "npm", "three@0.147.0", "examples", "js", "loaders", "GLTFLoader.js"].join("/"), ["https:/", "unpkg.com", "three@0.147.0", "examples", "js", "loaders", "GLTFLoader.js"].join("/")])
           await loadScript([
             ["https:/", "cdn.jsdelivr.net", "npm", "three@0.147.0", "examples", "js", "environments", "RoomEnvironment.js"].join("/"),
             ["https:/", "unpkg.com", "three@0.147.0", "examples", "js", "environments", "RoomEnvironment.js"].join("/")
@@ -514,10 +508,7 @@
         sCtx.fillRect(0, 0, 256, 256)
 
         const contactShadowTex = new THREE.CanvasTexture(shadowCanvas)
-        const contactShadowPlane = new THREE.Mesh(
-          new THREE.PlaneGeometry(175, 175),
-          new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false })
-        )
+        const contactShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(175, 175), new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false }))
         contactShadowPlane.rotation.x = -Math.PI / 2
         contactShadowPlane.position.y = -46.5
         contactShadowPlane.visible = isRealism
@@ -703,10 +694,7 @@
               const envScene = new THREE.Scene()
               envScene.background = new THREE.Color(p.hemi[1])
               p.panels.forEach((pan) => {
-                const m = new THREE.Mesh(
-                  new THREE.PlaneGeometry(pan.size[0], pan.size[1]),
-                  new THREE.MeshBasicMaterial({ color: pan.color, side: THREE.DoubleSide })
-                )
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(pan.size[0], pan.size[1]), new THREE.MeshBasicMaterial({ color: pan.color, side: THREE.DoubleSide }))
                 m.position.set(pan.pos[0], pan.pos[1], pan.pos[2])
                 m.rotation.set(pan.rot[0], pan.rot[1], pan.rot[2])
                 envScene.add(m)
@@ -870,6 +858,10 @@
           {
             name: "Dragon Attenuation",
             url: baseKhronos + "/DragonAttenuation/glTF-Binary/DragonAttenuation.glb"
+          },
+          {
+            name: "Prilep 3d",
+            url: "https://cdn.jsdelivr.net/gh/sfiw254/bksudw@main/other/Mini%20Mall%20Tochila%20(1)%20(1).glb"
           }
         ]
 
