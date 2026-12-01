@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>PANGO (Buster Bros) - Arcade</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0a0a12;
+    overflow: hidden;
+    font-family: 'Courier New', Courier, monospace;
+    color: #fff;
+  }
+
+  #app {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  #game-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  canvas {
+    display: block;
+    background: #111;
+    border: 3px solid #3a3a5e;
+    box-shadow: 0 0 25px rgba(0, 212, 255, 0.25);
+    image-rendering: pixelated;
+  }
+
+  /* Виртуелни контроли - се појавуваат на touch уреди или помали екрани */
+  #mobile-controls {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 50;
+    padding: 0 max(16px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-right));
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  @media (pointer: coarse), (max-width: 900px) {
+    #mobile-controls {
+      display: flex;
+    }
+  }
+
+  .dpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, var(--btn-size, 56px));
+    grid-template-rows: repeat(3, var(--btn-size, 56px));
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .vbtn {
+    width: var(--btn-size, 56px);
+    height: var(--btn-size, 56px);
+    border-radius: 14px;
+    background: rgba(25, 32, 56, 0.72);
+    border: 2px solid rgba(110, 190, 255, 0.55);
+    color: #e8f4ff;
+    font-size: 22px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: transform 0.05s, background 0.05s;
+  }
+
+  .vbtn.active {
+    background: rgba(0, 195, 255, 0.65);
+    border-color: #ffffff;
+    transform: scale(0.93);
+    box-shadow: 0 0 16px rgba(0, 212, 255, 0.8);
+  }
+
+  .btn-up    { grid-column: 2; grid-row: 1; }
+  .btn-left  { grid-column: 1; grid-row: 2; }
+  .btn-right { grid-column: 3; grid-row: 2; }
+  .btn-down  { grid-column: 2; grid-row: 3; }
+
+  .action-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .top-mini-btns {
+    display: flex;
+    gap: 10px;
+  }
+
+  .mini-btn {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(30, 35, 55, 0.75);
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+
+  .mini-btn.active {
+    background: rgba(255, 200, 0, 0.7);
+    color: #000;
+  }
+
+  .btn-fire {
+    width: calc(var(--btn-size, 56px) * 1.48);
+    height: calc(var(--btn-size, 56px) * 1.48);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(255, 85, 85, 0.88), rgba(190, 20, 40, 0.85));
+    border: 3px solid rgba(255, 210, 210, 0.8);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    box-shadow: 0 6px 16px rgba(255, 40, 60, 0.45), inset 0 2px 4px rgba(255,255,255,0.35);
+  }
+
+  .btn-fire.active {
+    background: radial-gradient(circle at 35% 35%, #ffaaaa, #ff2233);
+    transform: scale(0.92);
+    box-shadow: 0 0 24px rgba(255, 80, 80, 0.95);
+  }
+
+  /* Portrait прилагодување: платното оди горе, контролите долу без да се преклопуваат */
+  @media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 900px) {
+    #game-wrapper {
+      align-items: flex-start;
+      padding-top: 8px;
+    }
+    #mobile-controls {
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(10,10,18,0.95) 65%, rgba(10,10,18,0));
+    }
+  }
+
+  /* Landscape прилагодување: платното ја полни целата висина, контролите се проѕирни од страна */
+  @media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (max-width: 900px) {
+    #game-wrapper {
+      align-items: center;
+    }
+    .vbtn {
+      background: rgba(25, 32, 56, 0.48);
+    }
+    .btn-fire {
+      background: radial-gradient(circle at 35% 35%, rgba(255, 85, 85, 0.62), rgba(190, 20, 40, 0.58));
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="game-wrapper">
+    <canvas id="game" width="800" height="560"></canvas>
+  </div>
+
+  <div id="mobile-controls">
+    <!-- D-Pad лево -->
+    <div class="dpad-grid">
+      <div class="vbtn btn-up" data-key="ArrowUp">▲</div>
+      <div class="vbtn btn-left" data-key="ArrowLeft">◀</div>
+      <div class="vbtn btn-right" data-key="ArrowRight">▶</div>
+      <div class="vbtn btn-down" data-key="ArrowDown">▼</div>
+    </div>
+
+    <!-- Fire + Pause/Mute десно -->
+    <div class="action-area">
+      <div class="top-mini-btns">
+        <div class="mini-btn" data-key="KeyM">🔊 ЗВУК</div>
+        <div class="mini-btn" data-key="KeyP">⏸ ПАУЗА</div>
+      </div>
+      <div class="vbtn btn-fire" data-key="Space">ПУКАЈ</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === РЕСПОНЗИВНО СКАЛИРАЊЕ (PORTRAIT & LANDSCAPE БЕЗ КРОПИРАЊЕ) ===
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const GAME_W = 800;
+const GAME_H = 560;
+
+function resizeGame() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const isTouchOrSmall = window.matchMedia('(pointer: coarse)').matches || vw <= 900;
+  const isPortrait = vh > vw;
+
+  // Динамичка големина на виртуелните копчиња (ни премали, ни преголеми: 46px - 64px)
+  const minDim = Math.min(vw, vh);
+  let btnSize = Math.round(minDim * 0.13);
+  btnSize = Math.max(46, Math.min(64, btnSize));
+  document.documentElement.style.setProperty('--btn-size', btnSize + 'px');
+
+  let availW = vw - 12;
+  let availH = vh - 12;
+
+  if (isTouchOrSmall && isPortrait) {
+    // Во Portrait оставаме простор долу за D-pad (3 реда копчиња + padding)
+    const controlsHeight = (btnSize * 3) + 46;
+    availH = Math.max(200, vh - controlsHeight - 16);
+  } else if (isTouchOrSmall && !isPortrait) {
+    // Во Landscape платното ја користи целата висина
+    availH = vh - 10;
+    availW = vw - 10;
+  }
+
+  const scale = Math.min(availW / GAME_W, availH / GAME_H);
+  canvas.style.width = Math.floor(GAME_W * scale) + 'px';
+  canvas.style.height = Math.floor(GAME_H * scale) + 'px';
+}
+
+window.addEventListener('resize', resizeGame);
+window.addEventListener('orientationchange', () => setTimeout(resizeGame, 100));
+resizeGame();
+
+// === АУДИО СИСТЕМ (Web Audio API) ===
+let audioCtx = null;
+let muted = false;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playSound(type) {
+  if (muted) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === 'shoot') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else if (type === 'pop') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(300, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  } else if (type === 'powerup') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.setValueAtTime(554, now + 0.06);
+    osc.frequency.setValueAtTime(659, now + 0.12);
+    osc.frequency.setValueAtTime(880, now + 0.18);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  } else if (type === 'hit') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.linearRampToValueAtTime(55, now + 0.35);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  } else if (type === 'win') {
+    osc.type = 'square';
+    [523, 659, 784, 1046].forEach((f, idx) => {
+      osc.frequency.setValueAtTime(f, now + idx * 0.09);
+    });
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.start(now);
+    osc.stop(now + 0.42);
+  }
+}
+
+// === СОСТОЈБА НА ИГРАТА ===
+const keys = {};
+let state = 'MENU'; // MENU, PLAYING, PAUSED, LEVEL_CLEAR, GAME_OVER, VICTORY
+let score = 0;
+let highScore = parseInt(localStorage.getItem('pango_high_score') || '0', 10);
+let lives = 3;
+let levelIndex = 0;
+let stateTimer = 0;
+let freezeTimer = 0;
+let weaponType = 'NORMAL'; // NORMAL, DOUBLE, ANCHOR, LASER
+let weaponTimer = 0;
+
+const FLOOR_Y = 515;
+const CEILING_Y = 48;
+const WALL_L = 24;
+const WALL_R = 776;
+const GRAVITY = 0.26;
+
+const player = {
+  x: 384,
+  y: FLOOR_Y - 44,
+  w: 32,
+  h: 44,
+  speed: 4.3,
+  climbSpeed: 3.1,
+  dir: 1,
+  invuln: 0,
+  shield: false,
+  onLadder: false,
+  animFrame: 0
+};
+
+let harpoons = [];
+let balls = [];
+let blocks = [];
+let ladders = [];
+let powerups = [];
+let particles = [];
+let floatingTexts = [];
+
+// Големини на балони: 0 (најголем) -> 3 (најмал)
+const BALL_SIZES = [
+  { r: 44, bounce: -10.4, speedX: 2.1, score: 100, color: '#ff3b5c' },
+  { r: 30, bounce: -9.1,  speedX: 2.5, score: 200, color: '#ff8c24' },
+  { r: 19, bounce: -7.8,  speedX: 2.9, score: 400, color: '#28d760' },
+  { r: 11, bounce: -6.5,  speedX: 3.3, score: 800, color: '#24b4ff' }
+];
+
+// Дефиниција на 5 нивоа
+const LEVELS = [
+  {
+    name: 'STAGE 1: MT. FUJI',
+    bgTop: '#1a2a6c', bgBot: '#b21f1f',
+    balls: [
+      { x: 220, y: 150, size: 0, vx: 2.1 }
+    ],
+    blocks: [],
+    ladders: []
+  },
+  {
+    name: 'STAGE 2: KEIRIN TEMPLE',
+    bgTop: '#0f2027', bgBot: '#2c5364',
+    balls: [
+      { x: 180, y: 150, size: 0, vx: 2.1 },
+      { x: 620, y: 150, size: 1, vx: -2.5 }
+    ],
+    blocks: [
+      { x: 280, y: 340, w: 240, h: 18, breakable: true }
+    ],
+    ladders: []
+  },
+  {
+    name: 'STAGE 3: ANGKOR RUINS',
+    bgTop: '#134e5e', bgBot: '#71b280',
+    balls: [
+      { x: 150, y: 130, size: 0, vx: 2.2 },
+      { x: 650, y: 130, size: 0, vx: -2.2 }
+    ],
+    blocks: [
+      { x: 120, y: 360, w: 180, h: 18, breakable: false },
+      { x: 500, y: 360, w: 180, h: 18, breakable: false }
+    ],
+    ladders: [
+      { x: 190, y: 360, w: 36, h: FLOOR_Y - 360 },
+      { x: 574, y: 360, w: 36, h: FLOOR_Y - 360 }
+    ]
+  },
+  {
+    name: 'STAGE 4: PARIS NIGHT',
+    bgTop: '#141e30', bgBot: '#243b55',
+    balls: [
+      { x: 140, y: 120, size: 1, vx: 2.5 },
+      { x: 400, y: 110, size: 0, vx: 2.1 },
+      { x: 660, y: 120, size: 1, vx: -2.5 }
+    ],
+    blocks: [
+      { x: 240, y: 270, w: 320, h: 18, breakable: true },
+      { x: 90,  y: 390, w: 140, h: 18, breakable: true },
+      { x: 570, y: 390, w: 140, h: 18, breakable: true }
+    ],
+    ladders: [
+      { x: 382, y: 270, w: 36, h: FLOOR_Y - 270 }
+    ]
+  },
+  {
+    name: 'STAGE 5: GRAND FINALE',
+    bgTop: '#200122', bgBot: '#6f0000',
+    balls: [
+      { x: 150, y: 120, size: 0, vx: 2.2 },
+      { x: 400, y: 120, size: 0, vx: -2.2 },
+      { x: 650, y: 120, size: 1, vx: -2.6 }
+    ],
+    blocks: [
+      { x: 160, y: 260, w: 160, h: 18, breakable: false },
+      { x: 480, y: 260, w: 160, h: 18, breakable: false },
+      { x: 320, y: 385, w: 160, h: 18, breakable: true }
+    ],
+    ladders: [
+      { x: 222, y: 260, w: 36, h: FLOOR_Y - 260 },
+      { x: 542, y: 260, w: 36, h: FLOOR_Y - 260 }
+    ]
+  }
+];
+
+function loadLevel(idx) {
+  const lvl = LEVELS[idx % LEVELS.length];
+  harpoons = [];
+  powerups = [];
+  particles = [];
+  floatingTexts = [];
+  freezeTimer = 0;
+
+  player.x = 384;
+  player.y = FLOOR_Y - player.h;
+  player.onLadder = false;
+  player.invuln = 90;
+
+  balls = lvl.balls.map(b => {
+    const spec = BALL_SIZES[b.size];
+    return {
+      x: b.x,
+      y: b.y,
+      vx: b.vx,
+      vy: 0,
+      size: b.size,
+      r: spec.r,
+      color: spec.color
+    };
+  });
+
+  blocks = lvl.blocks.map(bl => ({ ...bl, alive: true }));
+  ladders = lvl.ladders.map(ld => ({ ...ld }));
+}
+
+function startNewGame() {
+  initAudio();
+  score = 0;
+  lives = 3;
+  levelIndex = 0;
+  weaponType = 'NORMAL';
+  weaponTimer = 0;
+  player.shield = false;
+  loadLevel(0);
+  state = 'PLAYING';
+}
+
+function addScore(pts, x, y) {
+  score += pts;
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem('pango_high_score', String(highScore));
+  }
+  if (x !== undefined && y !== undefined) {
+    floatingTexts.push({ x, y, text: '+' + pts, life: 45 });
+  }
+}
+
+function spawnParticles(x, y, color, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    const spd = 1.5 + Math.random() * 3.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      color,
+      life: 25 + Math.random() * 15,
+      size: 3 + Math.random() * 3
+    });
+  }
+}
+
+function maybeSpawnPowerup(x, y) {
+  if (Math.random() > 0.26) return;
+  const types = ['DOUBLE', 'ANCHOR', 'LASER', 'FREEZE', 'SHIELD', 'LIFE'];
+  const weights = [0.26, 0.22, 0.18, 0.14, 0.14, 0.06];
+  let r = Math.random();
+  let chosen = 'DOUBLE';
+  for (let i = 0; i < types.length; i++) {
+    if (r < weights[i]) { chosen = types[i]; break; }
+    r -= weights[i];
+  }
+  powerups.push({ x: x - 14, y, w: 28, h: 28, vy: 2.2, type: chosen, life: 420 });
+}
+
+function shootHarpoon() {
+  if (state !== 'PLAYING') return;
+  const maxHarpoons = (weaponType === 'DOUBLE' || weaponType === 'LASER') ? 2 : 1;
+  if (harpoons.length >= maxHarpoons) return;
+
+  playSound('shoot');
+  harpoons.push({
+    x: player.x + player.w / 2,
+    yBottom: player.y + player.h,
+    yTop: player.y + 8,
+    speed: weaponType === 'LASER' ? 14 : 9.2,
+    type: weaponType,
+    anchored: false,
+    anchorTimer: 0
+  });
+}
+
+// === INPUT HANDLING (ТАСТАТУРА + ВИРТУЕЛНИ КОПЧИЊА) ===
+function handleActionDown(code) {
+  if (code === 'KeyM') {
+    muted = !muted;
+    return;
+  }
+  if (code === 'KeyP') {
+    if (state === 'PLAYING') state = 'PAUSED';
+    else if (state === 'PAUSED') state = 'PLAYING';
+    return;
+  }
+
+  if (state === 'MENU' || state === 'GAME_OVER' || state === 'VICTORY') {
+    if (code === 'Space' || code === 'Enter') {
+      startNewGame();
+    }
+    return;
+  }
+
+  if (state === 'PLAYING') {
+    if (code === 'Space') {
+      shootHarpoon();
+    }
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (!keys[e.code]) {
+    keys[e.code] = true;
+    handleActionDown(e.code);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+// Поврзување на виртуелните копчиња со multi-touch поддршка
+const virtualButtons = document.querySelectorAll('[data-key]');
+const activeTouches = new Map();
+
+function updateVirtualButtonStates() {
+  const pressedKeys = new Set(activeTouches.values());
+
+  virtualButtons.forEach(btn => {
+    const k = btn.getAttribute('data-key');
+    if (pressedKeys.has(k)) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+
+  ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].forEach(k => {
+    const isNowDown = pressedKeys.has(k);
+    if (isNowDown && !keys[k]) {
+      keys[k] = true;
+      handleActionDown(k);
+    } else if (!isNowDown && keys[k]) {
+      keys[k] = false;
+    }
+  });
+}
+
+function getButtonAtPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+  return el.closest('[data-key]');
+}
+
+document.addEventListener('touchstart', (e) => {
+  initAudio();
+  // Ако сме на мени / game over, допир било каде на платното ја стартува играта
+  if (state === 'MENU' || state === 'GAME_OVER' || state === 'VICTORY') {
+    if (e.target === canvas) {
+      startNewGame();
+      return;
+    }
+  }
+
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    const btn = getButtonAtPoint(t.clientX, t.clientY);
+    if (btn) {
+      const k = btn.getAttribute('data-key');
+      if (k === 'KeyM' || k === 'KeyP') {
+        handleActionDown(k);
+        btn.classList.add('active');
+        setTimeout(() => btn.classList.remove('active'), 150);
+      } else {
+        activeTouches.set(t.identifier, k);
+      }
+    }
+  }
+  updateVirtualButtonStates();
+}, { passive: false });
+
+document.addEventListener('touchmove', (e) => {
+  // Овозможува лизгање на палецот меѓу копчињата на D-pad (на пр. од лево на десно) без прекин
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (!activeTouches.has(t.identifier)) continue;
+    const btn = getButtonAtPoint(t.clientX, t.clientY);
+    if (btn) {
+      const k = btn.getAttribute('data-key');
+      if (k !== 'KeyM' && k !== 'KeyP') {
+        activeTouches.set(t.identifier, k);
+      }
+    } else {
+      activeTouches.delete(t.identifier);
+    }
+  }
+  updateVirtualButtonStates();
+}, { passive: false });
+
+function clearTouches(e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    activeTouches.delete(e.changedTouches[i].identifier);
+  }
+  updateVirtualButtonStates();
+}
+
+document.addEventListener('touchend', clearTouches, { passive: false });
+document.addEventListener('touchcancel', clearTouches, { passive: false });
+
+// Поддршка и за клик со глувче на виртуелните копчиња (за тестирање на PC)
+virtualButtons.forEach(btn => {
+  const k = btn.getAttribute('data-key');
+  btn.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    initAudio();
+    if (k === 'KeyM' || k === 'KeyP') {
+      handleActionDown(k);
+    } else {
+      keys[k] = true;
+      btn.classList.add('active');
+      handleActionDown(k);
+    }
+  });
+  btn.addEventListener('mouseup', () => {
+    keys[k] = false;
+    btn.classList.remove('active');
+  });
+  btn.addEventListener('mouseleave', () => {
+    keys[k] = false;
+    btn.classList.remove('active');
+  });
+});
+
+// === UPDATE ЛОГИКА ===
+function rectCircleIntersect(rx, ry, rw, rh, cx, cy, cr) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return (dx * dx + dy * dy) < (cr * cr);
+}
+
+function update() {
+  if (state === 'LEVEL_CLEAR') {
+    stateTimer--;
+    if (stateTimer <= 0) {
+      levelIndex++;
+      if (levelIndex >= LEVELS.length) {
+        state = 'VICTORY';
+      } else {
+        loadLevel(levelIndex);
+        state = 'PLAYING';
+      }
+    }
+    return;
+  }
+
+  if (state !== 'PLAYING') return;
+
+  if (player.invuln > 0) player.invuln--;
+  if (freezeTimer > 0) freezeTimer--;
+  if (weaponTimer > 0) {
+    weaponTimer--;
+    if (weaponTimer <= 0) weaponType = 'NORMAL';
+  }
+
+  // Движење на играчот
+  const left = keys['ArrowLeft'] || keys['KeyA'];
+  const right = keys['ArrowRight'] || keys['KeyD'];
+  const up = keys['ArrowUp'] || keys['KeyW'];
+  const down = keys['ArrowDown'] || keys['KeyS'];
+
+  let moving = false;
+  if (left) {
+    player.x -= player.speed;
+    player.dir = -1;
+    moving = true;
+  }
+  if (right) {
+    player.x += player.speed;
+    player.dir = 1;
+    moving = true;
+  }
+
+  // Проверка за скали
+  let touchingLadder = null;
+  const pCenterX = player.x + player.w / 2;
+  for (const ld of ladders) {
+    if (pCenterX >= ld.x && pCenterX <= ld.x + ld.w &&
+        player.y + player.h >= ld.y && player.y <= ld.y + ld.h) {
+      touchingLadder = ld;
+      break;
+    }
+  }
+
+  if (touchingLadder && (up || down)) {
+    player.onLadder = true;
+    player.x = touchingLadder.x + touchingLadder.w / 2 - player.w / 2;
+  }
+
+  if (player.onLadder) {
+    if (!touchingLadder) {
+      player.onLadder = false;
+    } else {
+      if (up) {
+        player.y -= player.climbSpeed;
+        moving = true;
+      }
+      if (down) {
+        player.y += player.climbSpeed;
+        moving = true;
+      }
+      if (player.y + player.h > FLOOR_Y) {
+        player.y = FLOOR_Y - player.h;
+        player.onLadder = false;
+      }
+      if (player.y + player.h < touchingLadder.y) {
+        player.y = touchingLadder.y - player.h;
+        player.onLadder = false;
+      }
+    }
+  } else {
+    // Гравитација ако падне од платформа
+    let supported = (player.y + player.h >= FLOOR_Y);
+    for (const bl of blocks) {
+      if (!bl.alive) continue;
+      if (player.x + player.w > bl.x + 4 && player.x < bl.x + bl.w - 4 &&
+          Math.abs((player.y + player.h) - bl.y) <= 5) {
+        player.y = bl.y - player.h;
+        supported = true;
+        break;
+      }
+    }
+    if (!supported) {
+      player.y += 5;
+      if (player.y + player.h > FLOOR_Y) player.y = FLOOR_Y - player.h;
+    }
+  }
+
+  if (player.x < WALL_L) player.x = WALL_L;
+  if (player.x + player.w > WALL_R) player.x = WALL_R - player.w;
+  if (moving) player.animFrame += 0.25;
+
+  // Харпуни
+  for (let i = harpoons.length - 1; i >= 0; i--) {
+    const h = harpoons[i];
+    if (!h.anchored) {
+      h.yTop -= h.speed;
+
+      // Удар во блок
+      let hitBlock = false;
+      for (const bl of blocks) {
+        if (!bl.alive) continue;
+        if (h.x >= bl.x && h.x <= bl.x + bl.w &&
+            h.yTop <= bl.y + bl.h && h.yBottom >= bl.y) {
+          if (bl.breakable) {
+            bl.alive = false;
+            spawnParticles(bl.x + bl.w / 2, bl.y + bl.h / 2, '#d4a373', 16);
+            playSound('pop');
+            addScore(150, bl.x + bl.w / 2, bl.y);
+          }
+          hitBlock = true;
+          break;
+        }
+      }
+
+      if (hitBlock) {
+        harpoons.splice(i, 1);
+        continue;
+      }
+
+      // Удар во таван
+      if (h.yTop <= CEILING_Y) {
+        h.yTop = CEILING_Y;
+        if (h.type === 'ANCHOR') {
+          h.anchored = true;
+          h.anchorTimer = 150;
+        } else {
+          harpoons.splice(i, 1);
+          continue;
+        }
+      }
+    } else {
+      h.anchorTimer--;
+      if (h.anchorTimer <= 0) {
+        harpoons.splice(i, 1);
+        continue;
+      }
+    }
+  }
+
+  // Балони
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i];
+
+    if (freezeTimer <= 0) {
+      b.x += b.vx;
+      b.vy += GRAVITY;
+      b.y += b.vy;
+
+      // Ѕидови
+      if (b.x - b.r < WALL_L) {
+        b.x = WALL_L + b.r;
+        b.vx = Math.abs(b.vx);
+      } else if (b.x + b.r > WALL_R) {
+        b.x = WALL_R - b.r;
+        b.vx = -Math.abs(b.vx);
+      }
+
+      // Таван
+      if (b.y - b.r < CEILING_Y) {
+        b.y = CEILING_Y + b.r;
+        b.vy = Math.abs(b.vy) * 0.6;
+      }
+
+      // Под
+      if (b.y + b.r > FLOOR_Y) {
+        b.y = FLOOR_Y - b.r;
+        b.vy = BALL_SIZES[b.size].bounce;
+      }
+
+      // Блокови
+      for (const bl of blocks) {
+        if (!bl.alive) continue;
+        if (rectCircleIntersect(bl.x, bl.y, bl.w, bl.h, b.x, b.y, b.r)) {
+          if (b.y < bl.y && b.vy > 0) {
+            b.y = bl.y - b.r;
+            b.vy = BALL_SIZES[b.size].bounce * 0.92;
+          } else if (b.y > bl.y + bl.h && b.vy < 0) {
+            b.y = bl.y + bl.h + b.r;
+            b.vy = Math.abs(b.vy);
+          } else {
+            b.vx = -b.vx;
+          }
+        }
+      }
+    }
+
+    // Проверка судир балон <-> харпун
+    let popped = false;
+    for (let j = harpoons.length - 1; j >= 0; j--) {
+      const h = harpoons[j];
+      if (rectCircleIntersect(h.x - 4, h.yTop, 8, h.yBottom - h.yTop, b.x, b.y, b.r)) {
+        playSound('pop');
+        const spec = BALL_SIZES[b.size];
+        addScore(spec.score, b.x, b.y);
+        spawnParticles(b.x, b.y, b.color, 18);
+        maybeSpawnPowerup(b.x, b.y);
+
+        if (b.size < 3) {
+          const nextSize = b.size + 1;
+          const nextSpec = BALL_SIZES[nextSize];
+          balls.push({
+            x: b.x - 10, y: b.y,
+            vx: -nextSpec.speedX, vy: -6.2,
+            size: nextSize, r: nextSpec.r, color: nextSpec.color
+          });
+          balls.push({
+            x: b.x + 10, y: b.y,
+            vx: nextSpec.speedX, vy: -6.2,
+            size: nextSize, r: nextSpec.r, color: nextSpec.color
+          });
+        }
+
+        balls.splice(i, 1);
+        harpoons.splice(j, 1);
+        popped = true;
+        break;
+      }
+    }
+    if (popped) continue;
+
+    // Проверка судир балон <-> играч
+    if (player.invuln <= 0 &&
+        rectCircleIntersect(player.x + 4, player.y + 4, player.w - 8, player.h - 4, b.x, b.y, b.r)) {
+      if (player.shield) {
+        player.shield = false;
+        player.invuln = 90;
+        playSound('pop');
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#00e5ff', 20);
+      } else {
+        playSound('hit');
+        lives--;
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#ffffff', 25);
+        if (lives <= 0) {
+          state = 'GAME_OVER';
+        } else {
+          player.invuln = 120;
+          weaponType = 'NORMAL';
+        }
+      }
+    }
+  }
+
+  // Power-ups
+  for (let i = powerups.length - 1; i >= 0; i--) {
+    const p = powerups[i];
+    p.y += p.vy;
+    if (p.y + p.h > FLOOR_Y) {
+      p.y = FLOOR_Y - p.h;
+      p.vy = 0;
+    }
+    p.life--;
+    if (p.life <= 0) {
+      powerups.splice(i, 1);
+      continue;
+    }
+
+    if (player.x < p.x + p.w && player.x + player.w > p.x &&
+        player.y < p.y + p.h && player.y + player.h > p.y) {
+      playSound('powerup');
+      addScore(300, p.x, p.y);
+      if (p.type === 'DOUBLE') { weaponType = 'DOUBLE'; weaponTimer = 720; }
+      else if (p.type === 'ANCHOR') { weaponType = 'ANCHOR'; weaponTimer = 720; }
+      else if (p.type === 'LASER') { weaponType = 'LASER'; weaponTimer = 600; }
+      else if (p.type === 'FREEZE') { freezeTimer = 300; }
+      else if (p.type === 'SHIELD') { player.shield = true; }
+      else if (p.type === 'LIFE') { lives = Math.min(5, lives + 1); }
+      powerups.splice(i, 1);
+    }
+  }
+
+  // Честички и пловечки поени
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.vy += 0.12;
+    pt.life--;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 0.8;
+    ft.life--;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  // Проверка за крај на ниво
+  if (balls.length === 0 && state === 'PLAYING') {
+    playSound('win');
+    addScore(1000, GAME_W / 2, GAME_H / 2);
+    state = 'LEVEL_CLEAR';
+    stateTimer = 110;
+  }
+}
+
+// === ЦРТАЊЕ (RENDER) ===
+function draw() {
+  const lvl = LEVELS[levelIndex % LEVELS.length];
+
+  // Позадина со градиент
+  const grad = ctx.createLinearGradient(0, 0, 0, GAME_H);
+  grad.addColorStop(0, lvl.bgTop);
+  grad.addColorStop(1, lvl.bgBot);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, GAME_W, GAME_H);
+
+  // Ѕидови, таван и под
+  ctx.fillStyle = '#2d3142';
+  ctx.fillRect(0, 0, GAME_W, CEILING_Y);
+  ctx.fillRect(0, 0, WALL_L, GAME_H);
+  ctx.fillRect(WALL_R, 0, GAME_W - WALL_R, GAME_H);
+  ctx.fillRect(0, FLOOR_Y, GAME_W, GAME_H - FLOOR_Y);
+
+  // Шилест таван (како во оригиналниот Pang)
+  ctx.fillStyle = '#bfc0c0';
+  for (let sx = WALL_L; sx < WALL_R; sx += 16) {
+    ctx.beginPath();
+    ctx.moveTo(sx, CEILING_Y);
+    ctx.lineTo(sx + 8, CEILING_Y + 10);
+    ctx.lineTo(sx + 16, CEILING_Y);
+    ctx.fill();
+  }
+
+  // Скали
+  for (const ld of ladders) {
+    ctx.fillStyle = '#f4a261';
+    ctx.fillRect(ld.x, ld.y, 5, ld.h);
+    ctx.fillRect(ld.x + ld.w - 5, ld.y, 5, ld.h);
+    for (let ry = ld.y + 12; ry < ld.y + ld.h; ry += 16) {
+      ctx.fillRect(ld.x, ry, ld.w, 4);
+    }
+  }
+
+  // Платформи / Блокови
+  for (const bl of blocks) {
+    if (!bl.alive) continue;
+    ctx.fillStyle = bl.breakable ? '#e76f51' : '#8d99ae';
+    ctx.fillRect(bl.x, bl.y, bl.w, bl.h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bl.x, bl.y, bl.w, bl.h);
+  }
+
+  // Харпуни
+  for (const h of harpoons) {
+    ctx.strokeStyle = h.type === 'LASER' ? '#00f5d4' : (h.anchored ? '#ffd166' : '#ffffff');
+    ctx.lineWidth = h.type === 'LASER' ? 5 : 3;
+    ctx.beginPath();
+    if (h.type === 'LASER') {
+      ctx.moveTo(h.x, h.yBottom);
+      ctx.lineTo(h.x, h.yTop);
+    } else {
+      // Класичен цик-цак ланец
+      for (let yy = h.yBottom; yy >= h.yTop; yy -= 8) {
+        const offset = ((yy / 8) % 2 === 0) ? -3 : 3;
+        if (yy === h.yBottom) ctx.moveTo(h.x, yy);
+        else ctx.lineTo(h.x + offset, yy);
+      }
+    }
+    ctx.stroke();
+
+    // Врв на харпунот
+    ctx.fillStyle = '#ffbe0b';
+    ctx.beginPath();
+    ctx.moveTo(h.x, h.yTop - 6);
+    ctx.lineTo(h.x - 6, h.yTop + 6);
+    ctx.lineTo(h.x + 6, h.yTop + 6);
+    ctx.fill();
+  }
+
+  // Играч
+  if (player.invuln <= 0 || Math.floor(player.invuln / 5) % 2 === 0) {
+    const px = player.x;
+    const py = player.y;
+
+    // Тело
+    ctx.fillStyle = '#3a86ff';
+    ctx.fillRect(px + 6, py + 14, 20, 20);
+    // Глава
+    ctx.fillStyle = '#ffcdb2';
+    ctx.fillRect(px + 8, py + 2, 16, 13);
+    // Капа (црвена баретка како во Buster Bros)
+    ctx.fillStyle = '#ef233c';
+    ctx.fillRect(px + 6, py, 20, 5);
+    // Очи
+    ctx.fillStyle = '#000';
+    ctx.fillRect(player.dir === 1 ? px + 18 : px + 10, py + 6, 3, 3);
+    // Нозе
+    const step = Math.sin(player.animFrame) * 3;
+    ctx.fillStyle = '#1d3557';
+    ctx.fillRect(px + 7, py + 34, 7, 10 + step);
+    ctx.fillRect(px + 18, py + 34, 7, 10 - step);
+
+    // Штит
+    if (player.shield) {
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px + player.w / 2, py + player.h / 2, 28, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // Балони
+  for (const b of balls) {
+    ctx.fillStyle = freezeTimer > 0 ? '#90e0ef' : b.color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Отсјај на балонот
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Power-ups
+  const puLabels = { DOUBLE: 'W', ANCHOR: 'A', LASER: 'L', FREEZE: '⏱', SHIELD: 'S', LIFE: '♥' };
+  const puColors = { DOUBLE: '#ffbe0b', ANCHOR: '#fb5607', LASER: '#00f5d4', FREEZE: '#4cc9f0', SHIELD: '#8338ec', LIFE: '#ff006e' };
+  for (const p of powerups) {
+    ctx.fillStyle = puColors[p.type] || '#fff';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 16px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText(puLabels[p.type], p.x + p.w / 2, p.y + 20);
+  }
+
+  // Честички
+  for (const pt of particles) {
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+  }
+
+  // Пловечки поени
+  ctx.fillStyle = '#ffd166';
+  ctx.font = 'bold 16px Courier New';
+  ctx.textAlign = 'center';
+  for (const ft of floatingTexts) {
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+
+  // HUD (Горен панел)
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 18px Courier New';
+  ctx.textAlign = 'left';
+  ctx.fillText(`SCORE: ${score}`, 30, 30);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd166';
+  ctx.fillText(`HIGH: ${highScore}`, GAME_W / 2, 30);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ff4d6d';
+  ctx.fillText(`LIVES: ${'♥'.repeat(Math.max(0, lives))}`, GAME_W - 30, 30);
+
+  // Долен HUD
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#adb5bd';
+  ctx.font = 'bold 14px Courier New';
+  ctx.fillText(lvl.name, 30, 543);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#00f5d4';
+  ctx.fillText(`WEAPON: ${weaponType}${freezeTimer > 0 ? ' | FREEZE!' : ''}`, GAME_W - 30, 543);
+
+  // Overlay екрани (MENU, PAUSED, LEVEL_CLEAR, GAME_OVER, VICTORY)
+  if (state !== 'PLAYING') {
+    ctx.fillStyle = 'rgba(10, 10, 20, 0.76)';
+    ctx.fillRect(0, 0, GAME_W, GAME_H);
+    ctx.textAlign = 'center';
+
+    if (state === 'MENU') {
+      ctx.fillStyle = '#ffbe0b';
+      ctx.font = 'bold 54px Courier New';
+      ctx.fillText('PANGO', GAME_W / 2, 190);
+      ctx.fillStyle = '#00f5d4';
+      ctx.font = 'bold 22px Courier New';
+      ctx.fillText('BUSTER BROS ARCADE', GAME_W / 2, 230);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '18px Courier New';
+      ctx.fillText('Притисни ПУКАЈ / SPACE за старт', GAME_W / 2, 320);
+      ctx.fillStyle = '#adb5bd';
+      ctx.font = '14px Courier New';
+      ctx.fillText('PC: Стрелки / WASD + Space  |  Мобилен: Виртуелни копчиња', GAME_W / 2, 365);
+    } else if (state === 'PAUSED') {
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 44px Courier New';
+      ctx.fillText('ПАУЗА', GAME_W / 2, 270);
+    } else if (state === 'LEVEL_CLEAR') {
+      ctx.fillStyle = '#06d6a0';
+      ctx.font = 'bold 42px Courier New';
+      ctx.fillText('STAGE CLEAR!', GAME_W / 2, 260);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '20px Courier New';
+      ctx.fillText('Бонус +1000 поени', GAME_W / 2, 305);
+    } else if (state === 'GAME_OVER') {
+      ctx.fillStyle = '#ef233c';
+      ctx.font = 'bold 48px Courier New';
+      ctx.fillText('GAME OVER', GAME_W / 2, 240);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '22px Courier New';
+      ctx.fillText(`Резултат: ${score}`, GAME_W / 2, 290);
+      ctx.fillStyle = '#ffd166';
+      ctx.font = '18px Courier New';
+      ctx.fillText('Притисни ПУКАЈ / SPACE за нова игра', GAME_W / 2, 345);
+    } else if (state === 'VICTORY') {
+      ctx.fillStyle = '#ffbe0b';
+      ctx.font = 'bold 46px Courier New';
+      ctx.fillText('ПОБЕДА! ГИ ПОМИНА СИТЕ НИВОА!', GAME_W / 2, 240);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '22px Courier New';
+      ctx.fillText(`Конечен резултат: ${score}`, GAME_W / 2, 290);
+      ctx.fillStyle = '#00f5d4';
+      ctx.font = '18px Courier New';
+      ctx.fillText('Притисни ПУКАЈ / SPACE за повторно играње', GAME_W / 2, 345);
+    }
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>

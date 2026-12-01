@@ -837,7 +837,7 @@
         stageGroup.add(shadowCatcher)
         scene.add(stageGroup)
 
-        const baseKhronos = ["https:/", "cdn.jsdelivr.net", "gh", "KhronosGroup", "glTF-Sample-Assets@main", "Models"].join("/")
+        const baseKhronos = "https://cdn.jsdelivr.net" + "/gh" + "/KhronosGroup/glTF-Sample-Assets@main/Models"
         const models = [
           {
             name: "Sheen Wood Leather Sofa",
@@ -860,8 +860,16 @@
             url: baseKhronos + "/DragonAttenuation/glTF-Binary/DragonAttenuation.glb"
           },
           {
-            name: "Prilep 3d",
-            url: "https://cdn.jsdelivr.net/gh/sfiw254/bksudw@main/other/Mini%20Mall%20Tochila%20(1)%20(1).glb"
+            name: "Prilep 3d L",
+            url: "https://cdn.jsdelivr.net/gh/sfiw254/bksudw@main/other/prilep3d_L.glb"
+          },
+          {
+            name: "Prilep 3d M",
+            url: "https://cdn.jsdelivr.net/gh/sfiw254/bksudw@main/other/prilep3d_M.glb"
+          },
+          {
+            name: "Prilep 3d S",
+            url: "https://cdn.jsdelivr.net/gh/sfiw254/bksudw@main/other/prilep3d_S.glb"
           }
         ]
 
