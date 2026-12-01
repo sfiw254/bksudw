@@ -53,7 +53,7 @@
       let users = [],
         followed = [],
         refreshInterval,
-        clickTimer
+        activeBtn
 
       getUsers()
 
@@ -90,6 +90,7 @@
           <button id="search">${el}</button>
           <button id="follow" class="hide">★</button>
           <button id="unfollow" class="hide">⭐</button>
+          <button id="play">Play ▷</button>
         </div>`
         })
         document.querySelector("#content").innerHTML = html
@@ -121,12 +122,17 @@
           })
           return
         }
+
+        function doRefresh(img) {}
+        if (img.complete && img.naturalWidth > 0) {
+          img.src = "https://jpeg.live.mmcdn.com/stream?room=" + img.parentElement.id + "&f=" + Math.random()
+        }
         clearInterval(refreshInterval)
         refreshInterval = setInterval(() => {
           if (img.complete && img.naturalWidth > 0) {
             img.src = "https://jpeg.live.mmcdn.com/stream?room=" + img.parentElement.id + "&f=" + Math.random()
           }
-        }, 1200)
+        }, 333)
       }
 
       document.addEventListener("click", (e) => {
@@ -162,38 +168,23 @@
         } else if (e.target.id === "search") {
           //open google search
           window.open("https://www.google.com/search?udm=2&tbs=isz:l&q=" + e.target.parentElement.id + " porn", "_blank", "noopener,noreferrer")
+        } else if (e.target.id === "play") {
+          //play stream
+          if (activeBtn === e.target) {
+            clearInterval(refreshInterval)
+            e.target.textContent = "Play ▷"
+            activeBtn = null
+          } else {
+            refreshContent(e.target.parentElement.querySelector("img"))
+            e.target.textContent = "Stop ⏹"
+            if (activeBtn) activeBtn.textContent = "Play ▷"
+            activeBtn = e.target
+          }
         } else if (e.target.id === "refresh") {
           //refresh content
           refreshContent()
         }
       })
-
-      // document.addEventListener("pointerdown", (e) => e.target.closest(".cam") && startAction())
-      // window.addEventListener("pointerup", stopAction)
-      // window.addEventListener("pointercancel", stopAction)
-      // document.addEventListener("click", (e) => e.target.closest(".cam") && handleClick())
-
-      // function startAction() {
-      //   timer = setTimeout(() => {
-      //     timer = null
-      //     console.log("drzham")
-      //   }, 200)
-      // }
-
-      // function stopAction() {
-      //   clearTimeout(timer)
-      //   if (timer === null) {
-      //     console.log("pushtam")
-      //   }
-      // }
-
-      // function handleClick() {
-      //   if (timer === null) {
-      //     timer = undefined
-      //     return
-      //   }
-      //   console.log("kliknav")
-      // }
     </script>
   </body>
 </html>
