@@ -4,105 +4,41 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Chatu</title>
-    <style>
-      body {
-        margin: 0;
-      }
-
-      #content {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        grid-auto-flow: dense;
-      }
-
-      .cam {
-        border: 1px solid lightgray;
-      }
-
-      .cam:has(> img[style*="hidden"]) {
-        order: 1;
-        grid-column: 1 / -1;
-        width: max-content;
-      }
-
-      .active {
-        grid-area: span 2 / span 2;
-      }
-
-      img {
-        width: 100%;
-      }
-
-      img[style*="hidden"],
-      .hide {
-        display: none;
-      }
-
-      @media (max-width: 600px) {
-        #content {
-          grid-template-columns: 1fr;
-        }
-
-        .active {
-          grid-area: auto;
-        }
-      }
-    </style>
   </head>
 
   <body>
     <input />
     <button id="add" onclick="clickAdd()">Add</button>
-    <button id="refresh" onclick="refreshContent()">Refresh</button>
+    <button style="position: fixed; top: 0.5rem" id="refresh" onclick="clickRefresh()">Refresh</button>
     <div id="content"></div>
     <script>
-      let users = [],
-        followed = [],
-        refreshInterval,
-        activeCam,
-        clickTimer
+      let users = []
 
-      getUsers()
-
-      async function getUsers() {
-        await fetch("https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
-          }
+      fetch("https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
+        }
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          users = data.record
+          makeCams()
+          clickRefresh()
         })
-          .then((res) => res.json())
-          .then((data) => (users = data.record))
-          .catch((err) => alert(err))
-        await fetch("/chatu?l=123")
-          .then((res) => res.json())
-          .then((data) => (followed = data))
-          .catch((err) => err)
-        makeCams()
-        refreshContent()
-      }
+        .catch((err) => err)
 
       function makeCams() {
         let html = ``
         users.forEach((el) => {
-          html += `<div id="${el}" class="cam">
-          <img onload="this.style.visibility='visible'" onerror="this.style.visibility='hidden'" onclick="clickCam(event)">
-          <button onclick="clickRemove(this)">🗑️</button>
-          <button onclick="clickUser(this)">${el}</button>
-          <button class="follow hide" onclick="clickFollow(this)">★</button>
-          <button class="unfollow hide" onclick="clickUnfollow(this)">⭐</button>
-          <button onclick="clickPip(this)">📺</button>
+          html += `<div id="${el}" class="cam" style="display:inline-block;">
+          <img style="width: 300px;height: auto;display:block;" onclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')" onload="this.style.display='block';this.parentElement.style.display='inline-block';document.querySelector('#content').prepend(this.parentElement)" onerror="this.style.display='none';this.parentElement.style.display='block'">
+          <button onclick="clickRemove('${el}')">🗑️</button>
+          <div">${el}</div>
         </div>`
         })
         document.querySelector("#content").innerHTML = html
-        document.querySelectorAll(".cam").forEach((el) => {
-          if (followed.includes(el.id)) {
-            el.querySelector(".unfollow").classList.remove("hide")
-          } else {
-            el.querySelector(".follow").classList.remove("hide")
-          }
-        })
         document.querySelector("input").placeholder = `${users.length} cams`
       }
 
@@ -114,95 +50,33 @@
             "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
           },
           body: JSON.stringify(users)
-        }).then((res) => window.location.reload())
+        })
+          .then((res) => res.json())
+          .then((data) => window.location.reload())
       }
 
       function clickAdd() {
         input = document.querySelector("input")
         if (input.value) {
-          if (window.confirm("Sure to add?")) {
-            users.unshift(input.value)
+          if (window.confirm("Sure to add " + input.value + "?")) {
+            users.unshift(input.value.toLowerCase().trim())
             users = [...new Set(users)]
             updateUsers()
           }
         }
       }
 
-      function clickRemove(btn) {
-        if (window.confirm("Sure to remove?")) {
-          users = users.filter((el) => el !== btn.parentElement.id)
+      function clickRemove(user) {
+        if (window.confirm("Sure to remove " + user + "?")) {
+          users = users.filter((el) => el !== user)
           updateUsers()
         }
       }
 
-      function clickUser(btn) {
-        window.open("https://www.google.com/search?udm=2&tbs=isz:l&q=" + btn.parentElement.id + " porn", "_blank", "noopener,noreferrer")
-      }
-
-      function clickFollow(btn) {
-        if (window.confirm("Sure to follow?")) {
-          fetch(`/chatu?f=${btn.parentElement.id}`).then((res) => window.location.reload())
-        }
-      }
-
-      function clickUnfollow(btn) {
-        if (window.confirm("Sure to unfollow?")) {
-          fetch(`/chatu?u=${btn.parentElement.id}`).then((res) => window.location.reload())
-        }
-      }
-
-      async function clickPip(btn) {
-        const box = document.createElement("div")
-        box.id = btn.parentElement.id
-        const img = document.createElement("img")
-        box.append(img)
-        const w = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
-        w.document.body.style.cssText = "margin:0;overflow:hidden"
-        const p = w.document.createElement("img")
-        p.style.cssText = "width:100%;height:100vh;object-fit:cover"
-        w.document.body.append(p)
-        img.addEventListener("load", () => (p.src = img.src))
-
-        const i = setInterval(() => {
-          img.src = btn.parentElement.querySelector("img").src.split("&f=")[0] + "&f=" + Math.random()
-        }, 200)
-        w.addEventListener("pagehide", () => clearInterval(i))
-      }
-
-      function clickCam(e) {
-        if (e.detail === 1) {
-          toggleActiveCam(e.target)
-        } else if (e.detail === 2) {
-          toggleActiveCam(e.target)
-          window.open("https://chaturbate.com/" + e.target.parentElement.id, "_blank", "noopener,noreferrer")
-        }
-      }
-
-      function toggleActiveCam(button) {
-        if (button.parentElement.classList.contains("active")) {
-          button.parentElement.classList.remove("active")
-          activeCam = null
-          clearInterval(refreshInterval)
-        } else {
-          activeCam && activeCam.classList.remove("active")
-          button.parentElement.classList.add("active")
-          activeCam = button.parentElement
-          clearInterval(refreshInterval)
-          refreshContent(button.parentElement.querySelector("img"))
-        }
-      }
-
-      function refreshContent(img) {
-        if (img) {
-          clearInterval(refreshInterval)
-          refreshInterval = setInterval(() => {
-            img.src = "https://jpeg.live.mmcdn.com/stream?room=" + img.parentElement.id + "&f=" + Math.random()
-          }, 200)
-        } else {
-          document.querySelectorAll("img").forEach((el) => {
-            el.src = "https://jpeg.live.mmcdn.com/stream?room=" + el.parentElement.id + "&f=" + Math.random()
-          })
-        }
+      function clickRefresh() {
+        document.querySelectorAll("img").forEach((el) => {
+          el.src = "https://jpeg.live.mmcdn.com/stream?room=" + el.parentElement.id + "&f=" + Math.random()
+        })
       }
     </script>
   </body>
