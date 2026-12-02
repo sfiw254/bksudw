@@ -19,19 +19,18 @@
         border: 1px solid lightgray;
       }
 
-      .active {
-        grid-area: span 2 / span 2;
-        /*border: solid 0.2rem blue;*/
-      }
-
-      img {
-        width: 100%;
-      }
-
       .cam:has(> img[style*="hidden"]) {
         order: 1;
         grid-column: 1 / -1;
         width: max-content;
+      }
+
+      .active {
+        grid-area: span 2 / span 2;
+      }
+
+      img {
+        width: 100%;
       }
 
       img[style*="hidden"],
@@ -53,14 +52,15 @@
 
   <body>
     <input />
-    <button id="add" onclick="addUser()">Add</button>
+    <button id="add" onclick="clickAdd()">Add</button>
     <button id="refresh" onclick="refreshContent()">Refresh</button>
     <div id="content"></div>
     <script>
       let users = [],
         followed = [],
         refreshInterval,
-        activeCam
+        activeCam,
+        clickTimer
 
       getUsers()
 
@@ -74,14 +74,9 @@
         })
           .then((res) => res.json())
           .then((data) => (users = data.record))
+          .catch((err) => alert(err))
         await fetch("/chatu?l=123")
-          .then((res) => {
-            if (res.ok) {
-              return res.json()
-            } else {
-              return []
-            }
-          })
+          .then((res) => res.json())
           .then((data) => (followed = data))
           .catch((err) => err)
         makeCams()
@@ -92,20 +87,20 @@
         let html = ``
         users.forEach((el) => {
           html += `<div id="${el}" class="cam">
-          <img onload="this.style.visibility='visible'" onerror="this.style.visibility='hidden'" onclick="openStream(this)">
-          <button onclick="removeUser(this)">🗑️</button>
-          <button onclick="searchUser(this)">${el}</button>
-          <button id="follow" class="hide" onclick="followUser(this)">★</button>
-          <button id="unfollow" class="hide" onclick="unfollowUser(this)">⭐</button>
-          <button onclick="pip(this)">📺</button>
+          <img onload="this.style.visibility='visible'" onerror="this.style.visibility='hidden'" onclick="clickCam(event)">
+          <button onclick="clickRemove(this)">🗑️</button>
+          <button onclick="clickUser(this)">${el}</button>
+          <button class="follow hide" onclick="clickFollow(this)">★</button>
+          <button class="unfollow hide" onclick="clickUnfollow(this)">⭐</button>
+          <button onclick="clickPip(this)">📺</button>
         </div>`
         })
         document.querySelector("#content").innerHTML = html
         document.querySelectorAll(".cam").forEach((el) => {
           if (followed.includes(el.id)) {
-            el.querySelector("#unfollow").classList.remove("hide")
+            el.querySelector(".unfollow").classList.remove("hide")
           } else {
-            el.querySelector("#follow").classList.remove("hide")
+            el.querySelector(".follow").classList.remove("hide")
           }
         })
         document.querySelector("input").placeholder = `${users.length} cams`
@@ -122,7 +117,7 @@
         }).then((res) => window.location.reload())
       }
 
-      function addUser() {
+      function clickAdd() {
         input = document.querySelector("input")
         if (input.value) {
           if (window.confirm("Sure to add?")) {
@@ -133,37 +128,68 @@
         }
       }
 
-      function removeUser(button) {
+      function clickRemove(btn) {
         if (window.confirm("Sure to remove?")) {
-          users = users.filter((el) => el !== button.parentElement.id)
+          users = users.filter((el) => el !== btn.parentElement.id)
           updateUsers()
         }
       }
-      function followUser(button) {
+
+      function clickUser(btn) {
+        window.open("https://www.google.com/search?udm=2&tbs=isz:l&q=" + btn.parentElement.id + " porn", "_blank", "noopener,noreferrer")
+      }
+
+      function clickFollow(btn) {
         if (window.confirm("Sure to follow?")) {
-          fetch(`/chatu?f=${button.parentElement.id}`).then((res) => window.location.reload())
+          fetch(`/chatu?f=${btn.parentElement.id}`).then((res) => window.location.reload())
         }
       }
-      function unfollowUser(button) {
+
+      function clickUnfollow(btn) {
         if (window.confirm("Sure to unfollow?")) {
-          fetch(`/chatu?u=${button.parentElement.id}`).then((res) => window.location.reload())
+          fetch(`/chatu?u=${btn.parentElement.id}`).then((res) => window.location.reload())
         }
       }
 
-      function searchUser(button) {
-        window.open("https://www.google.com/search?udm=2&tbs=isz:l&q=" + button.parentElement.id + " porn", "_blank", "noopener,noreferrer")
+      async function clickPip(btn) {
+        const box = document.createElement("div")
+        box.id = btn.parentElement.id
+        const img = document.createElement("img")
+        box.append(img)
+        const w = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
+        w.document.body.style.cssText = "margin:0;overflow:hidden"
+        const p = w.document.createElement("img")
+        p.style.cssText = "width:100%;height:100vh;object-fit:cover"
+        w.document.body.append(p)
+        img.addEventListener("load", () => (p.src = img.src))
+
+        const i = setInterval(() => {
+          img.src = btn.parentElement.querySelector("img").src.split("&f=")[0] + "&f=" + Math.random()
+        }, 200)
+        w.addEventListener("pagehide", () => clearInterval(i))
       }
 
-      function openStream(button) {
+      function clickCam(e) {
+        if (e.detail === 1) {
+          toggleActiveCam(e.target)
+        } else if (e.detail === 2) {
+          toggleActiveCam(e.target)
+          window.open("https://chaturbate.com/" + e.target.parentElement.id, "_blank", "noopener,noreferrer")
+        }
+      }
+
+      function toggleActiveCam(button) {
         if (button.parentElement.classList.contains("active")) {
-          window.open("https://chaturbate.com/" + button.parentElement.id, "_blank", "noopener,noreferrer")
-          return
+          button.parentElement.classList.remove("active")
+          activeCam = null
+          clearInterval(refreshInterval)
+        } else {
+          activeCam && activeCam.classList.remove("active")
+          button.parentElement.classList.add("active")
+          activeCam = button.parentElement
+          clearInterval(refreshInterval)
+          refreshContent(button.parentElement.querySelector("img"))
         }
-        button.parentElement.classList.add("active")
-        activeCam && activeCam.classList.remove("active")
-        activeCam = button.parentElement
-        clearInterval(refreshInterval)
-        refreshContent(button.parentElement.querySelector("img"))
       }
 
       function refreshContent(img) {
@@ -177,25 +203,6 @@
             el.src = "https://jpeg.live.mmcdn.com/stream?room=" + el.parentElement.id + "&f=" + Math.random()
           })
         }
-      }
-
-      async function pip(btn) {
-        const box = document.createElement("div")
-        box.id = btn.parentElement.id
-        const img = document.createElement("img")
-        box.append(img)
-
-        const w = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
-        w.document.body.style.cssText = "margin:0;overflow:hidden"
-        const p = w.document.createElement("img")
-        p.style.cssText = "width:100%;height:100vh;object-fit:cover"
-        w.document.body.append(p)
-        img.addEventListener("load", () => (p.src = img.src))
-
-        const i = setInterval(() => {
-          img.src = btn.parentElement.querySelector("img").src.split("&f=")[0] + "&f=" + Math.random()
-        }, 200)
-        w.addEventListener("pagehide", () => clearInterval(i))
       }
     </script>
   </body>
