@@ -327,7 +327,6 @@ async function updateDB() {
   if (!shouldCheck()) {
     return
   }
-  console.log("updating DB...")
   try {
     const res = await axios("https://mojtermin.mk/api/pp/side_navigation")
     const data = res.data
@@ -368,7 +367,6 @@ async function updateDB() {
     })
     db = [...newDb]
     fs.writeFileSync("public/db.json", JSON.stringify(db))
-    console.log("updateDB", res.status)
   } catch (err) {
     console.log("ERR updateDB", err.message)
   }

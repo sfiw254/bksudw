@@ -19,9 +19,9 @@
         border: 1px solid lightgray;
       }
 
-      .zoom {
+      .active {
         grid-area: span 2 / span 2;
-        border: solid 0.25rem blue;
+        /*border: solid 0.2rem blue;*/
       }
 
       img {
@@ -44,7 +44,7 @@
           grid-template-columns: 1fr;
         }
 
-        .zoom {
+        .active {
           grid-area: auto;
         }
       }
@@ -60,7 +60,7 @@
       let users = [],
         followed = [],
         refreshInterval,
-        zoomedCam
+        activeCam
 
       getUsers()
 
@@ -155,13 +155,13 @@
       }
 
       function openStream(button) {
-        if (button.parentElement.classList.contains("zoom")) {
+        if (button.parentElement.classList.contains("active")) {
           window.open("https://chaturbate.com/" + button.parentElement.id, "_blank", "noopener,noreferrer")
           return
         }
-        button.parentElement.classList.add("zoom")
-        zoomedCam && zoomedCam.classList.remove("zoom")
-        zoomedCam = button.parentElement
+        button.parentElement.classList.add("active")
+        activeCam && activeCam.classList.remove("active")
+        activeCam = button.parentElement
         clearInterval(refreshInterval)
         refreshContent(button.parentElement.querySelector("img"))
       }
@@ -178,17 +178,6 @@
           })
         }
       }
-
-      // async function pip(btn) {
-      //   const img = btn.parentElement.querySelector("img")
-      //   refreshContent(img)
-      //   const w = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
-      //   w.document.body.style.cssText = "margin:0;overflow:hidden"
-      //   const p = w.document.createElement("img")
-      //   p.style.width = "100%"
-      //   w.document.body.append(p)
-      //   img.addEventListener("load", () => (p.src = img.src))
-      // }
 
       async function pip(btn) {
         const box = document.createElement("div")
