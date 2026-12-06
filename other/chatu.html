@@ -106,21 +106,23 @@
       clearInterval(refreshInterval)
       refreshInterval = setInterval(() => {
         img.src = 'https://jpeg.live.mmcdn.com/stream?room=' + img.parentElement.id + '&f=' + Math.random()
-      }, 250)
+      }, 200)
       activeCam = img
     }
   }
 
   async function showPip(user) {
-    const pipwin = await documentPictureInPicture.requestWindow({ width: 500, height: 281 })
+    const pipwin = await documentPictureInPicture.requestWindow({ width: 640, height: 360 })
     pipwin.document.body.style.cssText = "margin:0;overflow:hidden"
     const img = pipwin.document.createElement("img")
     img.style.cssText = "width:100%;height:100vh;object-fit:cover"
     pipwin.document.body.append(img)
     const pipInterval = setInterval(() => {
       img.src = 'https://jpeg.live.mmcdn.com/stream?room=' + user + '&f=' + Math.random()
-    }, 250)
+    }, 200)
     pipwin.addEventListener("pagehide", () => clearInterval(pipInterval))
+    clearInterval(refreshInterval)
+    activeCam = null
   }
 
   document.addEventListener("visibilitychange", () => {
