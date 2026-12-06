@@ -14,10 +14,10 @@ app.get("/termini/unsub", (req, res) => routeUnsub(req, res))
 
 app.listen(3000, () => {
   console.log(`Server is running on port 3000...`)
-  updateDB()
   readSubs()
   check()
   check2()
+  updateDB()
 })
 
 async function routeSlots(req, res) {
