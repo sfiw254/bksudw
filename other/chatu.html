@@ -28,7 +28,7 @@
 
 <body>
   <input />
-  <button id="add" onclick="addUser()">Add</button>
+  <button onclick="addUser()">Add</button>
   <div id="cams"></div>
   <script>
   let users = [],
@@ -53,30 +53,15 @@
           onerror="this.style.display = 'none'"
           onclick="refreshCam(this)"
           ondblclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')">
-          <button class="remove" onclick="removeUser('${el}')">🗑️</button>
-          <button class="title" onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">${el}</button>
-          <button class="pip" onclick="showPip('${el}')">↓</button>
+          <button onclick="removeUser('${el}')">🗑️</button>
+          <button onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">${el}</button>
+          <button onclick="showPip('${el}')">↓</button>
         </div>`
       })
       document.querySelector('#cams').innerHTML = html
       document.querySelector('input').placeholder = `${users.length} cams`
     })
     .catch((err) => err)
-
-
-  function addUser() {
-    input = document.querySelector('input').value.toLowerCase().trim()
-    if (input) {
-      users.unshift(input)
-      users = [...new Set(users)]
-      updateUsers()
-    }
-  }
-
-  function removeUser(user) {
-    users = users.filter((el) => el !== user)
-    updateUsers()
-  }
 
   function updateUsers() {
     fetch('https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9', {
@@ -90,6 +75,20 @@
       .then((res) => res.json())
       .then((data) => window.location.reload())
       .catch((err) => alert('err update users'))
+  }
+
+  function addUser() {
+    input = document.querySelector('input').value.toLowerCase().trim()
+    if (input) {
+      users.unshift(input)
+      users = [...new Set(users)]
+      updateUsers()
+    }
+  }
+
+  function removeUser(user) {
+    users = users.filter((el) => el !== user)
+    updateUsers()
   }
 
   function imgOnload(img) {
