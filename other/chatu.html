@@ -52,10 +52,10 @@
           onload="imgOnload(this)"
           onerror="this.style.display = 'none'"
           onclick="refreshCam(this)"
-          ondblclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')">
+          ondblclick="showPip('${el}')">
           <button onclick="removeUser('${el}')">🗑️</button>
-          <button onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">${el}</button>
-          <button onclick="showPip('${el}')">↓</button>
+          <button onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">🔎 ${el}</button>
+          <button onclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')">🔗‍️</button>
         </div>`
       })
       document.querySelector('#cams').innerHTML = html
@@ -63,6 +63,14 @@
     })
     .catch((err) => err)
 
+  function over() {
+    clearTimeout(refreshTimeout);setTimeout(() => { refreshCam(this) }, 250)
+    
+  }
+
+function out(){
+    clearTimeout(refreshTimeout);clearInterval(refreshInterval)
+}
   function updateUsers() {
     fetch('https://api.jsonbin.io/v3/b/6a96b3e9da38895dfe2a8bc9', {
         method: 'PUT',
