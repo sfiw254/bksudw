@@ -500,7 +500,7 @@ setInterval(function () {
 // 6a96b3e9da38895dfe2a8bc9 bin5
 
 ///////////////////////////////////////////////////////chatu
-app.use('/other',express.static('other'))
+app.use(express.static('other'))
 
 // let followed = []
 

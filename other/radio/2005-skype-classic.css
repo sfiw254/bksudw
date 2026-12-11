@@ -1,0 +1,355 @@
+/* Skype 2.0 / 3.0 Classic (2005-2006) */
+:root {
+  --bg: #d8ecf8;
+  --skype-blue: #00aff0;
+  --skype-dark: #0077b5;
+  --card: #ffffff;
+  --card-hover: #eef8fe;
+  --card-active: #d9f0fc;
+  --border: #a5d5f0;
+  --text: #1c2b36;
+  --muted: #60788a;
+  --green: #6bc235;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  max-width: 780px;
+  margin: 14px auto;
+  padding: 0 0 80px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Класично заоблено Skype сино заглавие со сјај */
+header {
+  background: linear-gradient(180deg, #33c5f8 0%, #00aff0 55%, #0095d6 100%);
+  border: 1px solid #0077b5;
+  border-radius: 10px 10px 0 0;
+  padding: 11px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+h1 {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px rgba(0, 70, 115, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Skype 'S' облаче икона */
+h1::before {
+  content: "S";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #00aff0;
+  font-family: "Arial Rounded MT Bold", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 1px 3px rgba(0, 50, 90, 0.4);
+  text-shadow: none;
+}
+
+.filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+/* Skype табови (Contacts / History / Dial) */
+.filter-btn {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  border: 1px solid rgba(0, 85, 135, 0.35);
+  border-radius: 14px;
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  text-shadow: 0 1px 1px rgba(0, 60, 100, 0.5);
+}
+
+.filter-btn:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.filter-btn.active {
+  background: #ffffff;
+  color: #0077b5;
+  border-color: #0077b5;
+  text-shadow: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+/* Контакт листа со бела основа */
+.grid {
+  display: block;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 2px 6px rgba(0, 90, 140, 0.1);
+  overflow: hidden;
+}
+
+.grid::before {
+  content: "Контакти — Радио станици (Online)";
+  display: block;
+  background: #eef7fc;
+  border-bottom: 1px solid #cce6f5;
+  color: #0077b5;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 5px 14px;
+}
+
+.card {
+  background: var(--card);
+  border-bottom: 1px solid #edf5fa;
+  padding: 8px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  user-select: none;
+}
+
+.card:last-child {
+  border-bottom: none;
+}
+
+.card:hover {
+  background: var(--card-hover);
+}
+
+.card.playing {
+  background: var(--card-active);
+  box-shadow: inset 4px 0 0 var(--green);
+}
+
+/* Кружна зелена Skype статусна значка со штикла */
+.card::before {
+  content: "✓";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #9be368, #5cb825 75%, #3f8c14 100%);
+  border: 1px solid #3c8513;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: bold;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
+/* Кога свири се менува во телефонска слушалка / повик */
+.card.playing::before {
+  content: "☎";
+  font-size: 10px;
+  background: radial-gradient(circle at 35% 35%, #55d4ff, #00aff0 75%, #0077b5 100%);
+  border-color: #00669e;
+}
+
+.info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.name {
+  font-size: 12px;
+  font-weight: bold;
+  color: #1c2b36;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card:hover .name {
+  color: #0077b5;
+}
+
+.meta {
+  font-size: 11px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.meta::before {
+  content: "« ";
+}
+
+.meta::after {
+  content: " »";
+}
+
+.status-dot {
+  width: auto;
+  height: auto;
+  background: none !important;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+/* Десен статус (Во повик / Се бира...) */
+.card.playing .status-dot::after {
+  content: "Во повик (00:00)";
+  background: #6bc235;
+  color: #ffffff;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-weight: bold;
+  font-size: 10px;
+}
+
+.card.loading .status-dot::after {
+  content: "Се бира...";
+  color: #0077b5;
+  font-weight: bold;
+}
+
+/* Долен Skype панел со зелено копче за повик */
+.player-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(180deg, #e6f4fc 0%, #c4e4f7 100%);
+  border: 1px solid #8ec6e8;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 -2px 6px rgba(0, 80, 130, 0.12);
+  z-index: 100;
+}
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #96cae8;
+  border-radius: 14px;
+  padding: 4px 12px;
+}
+
+.bar-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b5d5e8;
+  flex-shrink: 0;
+}
+
+.bar-dot.live {
+  background: var(--green);
+  box-shadow: 0 0 5px rgba(107, 194, 53, 0.8);
+}
+
+.now-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.now-title {
+  font-size: 12px;
+  font-weight: bold;
+  color: #0077b5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.now-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+/* Познатото заоблено зелено Skype Call копче */
+#playPauseBtn {
+  background: linear-gradient(180deg, #8ee058 0%, #6bc235 50%, #57ab24 51%, #68bf32 100%);
+  color: #ffffff;
+  border: 1px solid #3d8214;
+  border-radius: 16px;
+  padding: 5px 15px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  text-shadow: 0 -1px 0 rgba(25, 70, 5, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+#playPauseBtn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #9ce868 0%, #76cf3e 50%, #60b82a 51%, #72cc3b 100%);
+}
+
+#playPauseBtn:disabled {
+  background: #dcebf5;
+  color: #8ab0c7;
+  border-color: #a8cde3;
+  box-shadow: none;
+  text-shadow: none;
+  cursor: not-allowed;
+}
+
+input[type="range"] {
+  width: 75px;
+  accent-color: #00aff0;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  body {
+    margin: 0;
+  }
+  input[type="range"] {
+    width: 55px;
+  }
+}

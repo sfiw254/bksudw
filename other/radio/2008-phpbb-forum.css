@@ -1,0 +1,344 @@
+:root {
+  --bg: #ececec;
+  --card: #e1ebf2;
+  --card-alt: #ecf3f7;
+  --card-hover: #f6fafd;
+  --card-active: #fff8e8;
+  --border: #ffffff;
+  --border-outer: #0076b1;
+  --text: #333333;
+  --muted: #536482;
+  --accent: #105289;
+  --red: #bc2a4d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  max-width: 780px;
+  margin: 10px auto;
+  padding: 0 0 80px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+header {
+  background: linear-gradient(180deg, #12a3eb 0%, #0076b1 100%);
+  border: 1px solid #005b8a;
+  border-radius: 7px 7px 0 0;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+h1 {
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 40, 70, 0.7);
+}
+
+h1::after {
+  content: " • Форум листа";
+  font-size: 11px;
+  font-weight: normal;
+  color: #d6effc;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.filter-btn {
+  background: #cadceb;
+  color: #105289;
+  border: 1px solid #005b8a;
+  border-radius: 4px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.filter-btn:hover {
+  background: #ffffff;
+  color: #bc2a4d;
+}
+
+.filter-btn.active {
+  background: #bc2a4d;
+  color: #ffffff;
+  border-color: #7a152e;
+}
+
+.grid {
+  display: block;
+  background: #0076b1;
+  border: 1px solid #005b8a;
+  border-top: none;
+  border-radius: 0 0 7px 7px;
+  padding: 4px;
+  counter-reset: topic;
+}
+
+.grid::before {
+  content: "ТЕМИ / СТАНИЦИ";
+  display: block;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  padding: 2px 6px 5px;
+}
+
+.card {
+  background: var(--card);
+  border-bottom: 1px solid #ffffff;
+  padding: 9px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  user-select: none;
+  counter-increment: topic;
+}
+
+.card:nth-child(even) {
+  background: var(--card-alt);
+}
+
+.card:first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.card:last-child {
+  border-bottom: none;
+  border-radius: 0 0 4px 4px;
+}
+
+.card:hover {
+  background: var(--card-hover);
+}
+
+.card.playing {
+  background: var(--card-active);
+}
+
+.card::before {
+  content: "≡";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #8fa9c2;
+  color: #536482;
+  font-size: 14px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.card:hover::before {
+  border-color: #105289;
+  color: #105289;
+}
+
+.card.playing::before {
+  content: "►";
+  font-size: 10px;
+  background: #fff0f3;
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card:hover .name {
+  color: var(--red);
+  text-decoration: underline;
+}
+
+.card.playing .name {
+  color: var(--red);
+}
+
+.meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.meta::before {
+  content: "Категорија: ";
+  color: #778899;
+}
+
+.status-dot {
+  width: auto;
+  height: auto;
+  background: none !important;
+  font-size: 10px;
+  font-weight: bold;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.status-dot::after {
+  content: "Офлајн";
+  color: #8fa9c2;
+  font-weight: normal;
+}
+
+.card.playing .status-dot::after {
+  content: "★ ВО ЖИВО";
+  color: var(--red);
+  font-weight: bold;
+}
+
+.card.loading .status-dot::after {
+  content: "Се вчитува...";
+  color: #105289;
+}
+
+.player-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 780px;
+  background: #cadceb;
+  border: 1px solid #0076b1;
+  border-top: 3px solid #0076b1;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+  z-index: 100;
+}
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #8fa9c2;
+  border-radius: 3px;
+  padding: 5px 9px;
+}
+
+.bar-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #8fa9c2;
+  flex-shrink: 0;
+}
+
+.bar-dot.live {
+  background: var(--red);
+}
+
+.now-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.now-title {
+  font-size: 12px;
+  font-weight: bold;
+  color: #105289;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.now-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#playPauseBtn {
+  background: linear-gradient(180deg, #ffffff 0%, #d8e4ee 100%);
+  color: #105289;
+  border: 1px solid #536482;
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#playPauseBtn:hover:not(:disabled) {
+  border-color: var(--red);
+  color: var(--red);
+  background: #ffffff;
+}
+
+#playPauseBtn:disabled {
+  background: #e4ebf0;
+  color: #8fa9c2;
+  border-color: #a8bccf;
+  cursor: not-allowed;
+}
+
+input[type="range"] {
+  width: 75px;
+  accent-color: #0076b1;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  body {
+    margin: 0;
+  }
+  input[type="range"] {
+    width: 55px;
+  }
+}
