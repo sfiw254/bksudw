@@ -1,499 +1,134 @@
 <!DOCTYPE html>
-<html lang="mk">
+<html>
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Users</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
   <style>
-    body {
-      font-family: sans-serif;
-      background: #121212;
-      color: #fff;
-      padding: 20px;
-      margin: 0;
-    }
-    .controls {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-    .controls input {
-      padding: 10px;
-      border-radius: 6px;
-      border: 1px solid #333;
-      background: #1e1e1e;
-      color: #fff;
-      width: 240px;
-    }
-    .controls button {
-      padding: 10px 18px;
-      border-radius: 6px;
-      border: none;
-      background: #2b6cb0;
-      color: #fff;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .controls button:hover {
-      background: #3182ce;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: #1e1e1e;
-      border-radius: 8px;
-      overflow: hidden;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.15s;
-    }
-    .card:hover {
-      transform: translateY(-3px);
-    }
-    .card.offline {
-      opacity: 0.55;
-    }
-    .card img {
-      width: 100%;
-      height: 160px;
-      object-fit: cover;
-      background: #2a2a2a;
-    }
-    .card.offline img {
-      display: none;
-    }
-    .card.offline::before {
-      content: "";
-      display: block;
-      width: 100%;
-      height: 160px;
-      background: #2a2a2a;
-    }
-    .card-body {
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .username {
-      font-weight: bold;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 14px;
-    }
-    .actions {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .btn {
-      background: #333;
-      color: #fff;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-    .btn:hover {
-      background: #555;
-    }
-    .btn-following {
-      background: #2b6cb0;
-    }
-    .btn-following:hover {
-      background: #3182ce;
-    }
-    .btn-delete {
-      background: #9b2c2c;
-    }
-    .btn-delete:hover {
-      background: #c53030;
-    }
+  .cam {
+    display: inline-block;
+    border: solid .1rem grey;
+    width: min(300px, 45vw);
+    width: min(100%, max(300px, (550px - 100vw) * 1000));
+  }
+
+  .cam:has(img[style*="display: none"]) {
+    display: block;
+    width: fit-content;
+    border: none;
+  }
+
+  .cam img {
+    width: 100%;
+    height: auto;
+  }
   </style>
 </head>
+
 <body>
-
-  <div class="controls">
-    <input type="text" id="newUserInput" placeholder="Внеси јузернејм...">
-    <button id="addUserBtn">Додај</button>
-  </div>
-
-  <div class="grid" id="cardsContainer"></div>
-
+  <input />
+  <button onclick="addUser()">Add</button>
+  <div id="cams"></div>
   <script>
-    const BIN_ID = '6a96b3c6f5f4af5e295c148c';
-    const FOLLOWED_BIN_ID = '6a96b3bbda38895dfe2a8ae2';
-    const API_KEY = '$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK';
+  let users = [],
+    refreshInterval, activeCam
 
-    const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
-    const FOLLOWED_BIN_URL = `https://api.jsonbin.io/v3/b/${FOLLOWED_BIN_ID}`;
-    const LOCAL_API_URL = 'http://localhost:3000/api/follow';
-
-    let users = [];
-    let followedUsers = [];
-    let onlineStatus = {};
-    let activePlayingUser = null;
-    let activeStopCallback = null;
-    let activeIntervals = [];
-    let statusCheckInterval = null;
-
-    const container = document.getElementById('cardsContainer');
-    const newUserInput = document.getElementById('newUserInput');
-    const addUserBtn = document.getElementById('addUserBtn');
-
-    function getStreamUrl(user) {
-      return 'https://jpeg.live.mmcdn.com/stream?room=' + user + '&f=' + Math.random();
-    }
-
-    function clearAllIntervals() {
-      activeIntervals.forEach(id => clearInterval(id));
-      activeIntervals = [];
-    }
-
-    function extractArray(record) {
-      if (Array.isArray(record)) return record;
-      if (record && typeof record === 'object') {
-        const firstArray = Object.values(record).find(v => Array.isArray(v));
-        return firstArray || [];
+  fetch('https://api.jsonbin.io/v3/b/6a96b3bbda38895dfe2a8ae2', {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': '$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK'
       }
-      return [];
+    })
+    .then((res) => res.json())
+    .then((data) => {
+      users = data.record
+      let html = ``
+      users.forEach((el) => {
+        html +=
+          `<div id="${el}" class="cam">
+          <img src="https://jpeg.live.mmcdn.com/stream?room=${el}&f=${Math.random()}"
+          onload="imgOnload(this)"
+          onerror="this.style.display = 'none'"
+          onclick="refreshCam(this)"
+          ondblclick="showPip('${el}')">
+          <button onclick="removeUser('${el}')">🗑️</button>
+          <button onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">🔎 ${el}</button>
+          <button onclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')">🔗‍️</button>
+        </div>`
+      })
+      document.querySelector('#cams').innerHTML = html
+      document.querySelector('input').placeholder = `${users.length} cams`
+    })
+    .catch((err) => err)
+
+  function updateUsers() {
+    fetch('https://api.jsonbin.io/v3/b/6a96b3bbda38895dfe2a8ae2', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': '$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK'
+        },
+        body: JSON.stringify(users)
+      })
+      .then((res) => res.json())
+      .then((data) => window.location.reload())
+      .catch((err) => alert('err update users'))
+  }
+
+  function addUser() {
+    input = document.querySelector('input').value.toLowerCase().trim()
+    if (input) {
+      users.unshift(input)
+      users = [...new Set(users)]
+      updateUsers()
     }
+  }
 
-    function checkSingleUserOnline(user) {
-      return new Promise((resolve) => {
-        const testImg = new Image();
-        testImg.onload = () => {
-          resolve({ isOnline: testImg.naturalWidth > 0 && testImg.naturalHeight > 0, url: testImg.src });
-        };
-        testImg.onerror = () => {
-          resolve({ isOnline: false, url: '' });
-        };
-        testImg.src = getStreamUrl(user);
-      });
+  function removeUser(user) {
+    users = users.filter((el) => el !== user)
+    updateUsers()
+  }
+
+  function imgOnload(img) {
+    if (img.style.display !== 'inline-block') {
+      img.style.display = 'inline-block';
+      document.querySelector('#cams').prepend(img.parentElement);
     }
+  }
 
-    async function checkAllStatuses(shouldRender = true) {
-      if (!users.length) return;
-      const results = await Promise.all(
-        users.map(async (u) => {
-          const res = await checkSingleUserOnline(u);
-          return { user: u, isOnline: res.isOnline, url: res.url };
-        })
-      );
-
-      let changed = false;
-      const cachedUrls = {};
-      results.forEach(({ user, isOnline, url }) => {
-        if (onlineStatus[user] !== isOnline) {
-          onlineStatus[user] = isOnline;
-          changed = true;
-        }
-        if (isOnline) cachedUrls[user] = url;
-      });
-
-      if (shouldRender && changed) {
-        renderCards(cachedUrls);
-      }
-      return cachedUrls;
+  function refreshCam(img) {
+    if (activeCam == img) {
+      clearInterval(refreshInterval)
+      activeCam = null
+    } else {
+      clearInterval(refreshInterval)
+      refreshInterval = setInterval(() => {
+        img.src = 'https://jpeg.live.mmcdn.com/stream?room=' + img.parentElement.id + '&f=' + Math.random()
+      }, 200)
+      activeCam = img
     }
+  }
 
-    function getSortedUsers() {
-      const online = [];
-      const offlineFollowed = [];
-      const offlineNotFollowed = [];
+  async function showPip(user) {
+    const pipwin = await documentPictureInPicture.requestWindow({ width: 640, height: 360 })
+    pipwin.document.body.style.cssText = "margin:0;overflow:hidden"
+    const img = pipwin.document.createElement("img")
+    img.style.cssText = "width:100%;height:100vh;object-fit:cover"
+    pipwin.document.body.append(img)
+    const pipInterval = setInterval(() => {
+      img.src = 'https://jpeg.live.mmcdn.com/stream?room=' + user + '&f=' + Math.random()
+    }, 200)
+    pipwin.addEventListener("pagehide", () => clearInterval(pipInterval))
+    clearInterval(refreshInterval)
+    activeCam = null
+  }
 
-      [...users].reverse().forEach((user) => {
-        const isOnline = onlineStatus[user] === true;
-        const isFollowed = followedUsers.includes(user);
-
-        if (isOnline) {
-          online.push(user);
-        } else if (isFollowed) {
-          offlineFollowed.push(user);
-        } else {
-          offlineNotFollowed.push(user);
-        }
-      });
-
-      return [...online, ...offlineFollowed, ...offlineNotFollowed];
-    }
-
-    async function loadUsers() {
-      try {
-        const [usersRes, followedRes] = await Promise.all([
-          fetch(`${BIN_URL}/latest`, {
-            method: 'GET',
-            cache: 'no-store',
-            headers: { 'X-Master-Key': API_KEY }
-          }),
-          fetch(`${FOLLOWED_BIN_URL}/latest`, {
-            method: 'GET',
-            cache: 'no-store',
-            headers: { 'X-Master-Key': API_KEY }
-          })
-        ]);
-
-        const usersData = await usersRes.json();
-        const followedData = await followedRes.json();
-
-        users = extractArray(usersData.record);
-        followedUsers = extractArray(followedData.record);
-
-        const cachedUrls = await checkAllStatuses(false);
-        renderCards(cachedUrls);
-
-        if (statusCheckInterval) clearInterval(statusCheckInterval);
-        statusCheckInterval = setInterval(() => checkAllStatuses(true), 60000);
-      } catch (err) {
-        console.error('Грешка при вчитување:', err);
-      }
-    }
-
-    async function saveUsers() {
-      try {
-        await fetch(BIN_URL, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Master-Key': API_KEY
-          },
-          body: JSON.stringify({ users: users })
-        });
-      } catch (err) {
-        console.error('Грешка при зачувување:', err);
-      }
-    }
-
-    async function toggleFollow(user, followBtn) {
-      const isCurrentlyFollowed = followedUsers.includes(user);
-      const action = isCurrentlyFollowed ? 'unfollow' : 'follow';
-
-      if (isCurrentlyFollowed) {
-        followedUsers = followedUsers.filter(u => u !== user);
-        followBtn.className = 'btn';
-        followBtn.textContent = 'Follow';
-      } else {
-        followedUsers.push(user);
-        followBtn.className = 'btn btn-following';
-        followBtn.textContent = 'Unfollow';
-      }
-
-      const currentUrls = {};
-      container.querySelectorAll('.card').forEach(c => {
-        const u = c.dataset.user;
-        const i = c.querySelector('img');
-        if (u && i && i.src) currentUrls[u] = i.src;
-      });
-      renderCards(currentUrls);
-
-      try {
-        await fetch(LOCAL_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user, action })
-        });
-      } catch (err) {
-        console.error('Грешка при праќање кон локален сервер:', err);
-      }
-    }
-
-    function renderCards(cachedUrls = {}) {
-      const prevPlayingUser = activePlayingUser;
-      if (activeStopCallback) {
-        activeStopCallback();
-        activeStopCallback = null;
-      }
-      clearAllIntervals();
-      container.innerHTML = '';
-
-      const sortedUsers = getSortedUsers();
-
-      sortedUsers.forEach((user) => {
-        const isOnline = onlineStatus[user] === true;
-
-        const card = document.createElement('div');
-        card.className = isOnline ? 'card' : 'card offline';
-        card.dataset.user = user;
-
-        const img = document.createElement('img');
-        img.alt = user;
-        if (isOnline) {
-          img.src = cachedUrls[user] || getStreamUrl(user);
-        }
-
-        const body = document.createElement('div');
-        body.className = 'card-body';
-
-        const name = document.createElement('span');
-        name.className = 'username';
-        name.textContent = user;
-
-        const actions = document.createElement('div');
-        actions.className = 'actions';
-
-        const playBtn = document.createElement('button');
-        playBtn.className = 'btn';
-        playBtn.textContent = 'Play';
-
-        const isFollowed = followedUsers.includes(user);
-        const followBtn = document.createElement('button');
-        followBtn.className = isFollowed ? 'btn btn-following' : 'btn';
-        followBtn.textContent = isFollowed ? 'Unfollow' : 'Follow';
-
-        const searchBtn = document.createElement('button');
-        searchBtn.className = 'btn';
-        searchBtn.textContent = 'Google';
-
-        const deleteBtn = document.createElement('button');
-        deleteBtn.className = 'btn btn-delete';
-        deleteBtn.textContent = 'X';
-
-        let hoverTimeout = null;
-        let refreshInterval = null;
-        let isPlaying = false;
-
-        function startRefresh() {
-          if (refreshInterval) return;
-          img.src = getStreamUrl(user);
-          refreshInterval = setInterval(() => {
-            img.src = getStreamUrl(user);
-          }, 255);
-          activeIntervals.push(refreshInterval);
-        }
-
-        function stopRefresh() {
-          clearTimeout(hoverTimeout);
-          if (refreshInterval) {
-            clearInterval(refreshInterval);
-            activeIntervals = activeIntervals.filter(id => id !== refreshInterval);
-          }
-          hoverTimeout = null;
-          refreshInterval = null;
-        }
-
-        function resetPlay() {
-          isPlaying = false;
-          if (activePlayingUser === user) activePlayingUser = null;
-          playBtn.textContent = 'Play';
-          stopRefresh();
-        }
-
-        if (prevPlayingUser === user && isOnline) {
-          isPlaying = true;
-          activePlayingUser = user;
-          playBtn.textContent = 'Stop';
-          startRefresh();
-          activeStopCallback = resetPlay;
-        }
-
-        card.addEventListener('mouseenter', () => {
-          if (!isOnline || isPlaying) return;
-          hoverTimeout = setTimeout(() => {
-            startRefresh();
-          }, 500);
-        });
-
-        card.addEventListener('mouseleave', () => {
-          if (isPlaying) return;
-          stopRefresh();
-        });
-
-        playBtn.addEventListener('click', (event) => {
-          event.stopPropagation();
-          if (!isOnline) return;
-          if (!isPlaying) {
-            if (activeStopCallback) {
-              activeStopCallback();
-            }
-            isPlaying = true;
-            activePlayingUser = user;
-            playBtn.textContent = 'Stop';
-            startRefresh();
-            activeStopCallback = resetPlay;
-          } else {
-            resetPlay();
-            activeStopCallback = null;
-          }
-        });
-
-        followBtn.addEventListener('click', (event) => {
-          event.stopPropagation();
-          toggleFollow(user, followBtn);
-        });
-
-        card.addEventListener('click', () => {
-          window.open('https://chaturbate.com/' + user, '_blank', 'noopener,noreferrer');
-        });
-
-        searchBtn.addEventListener('click', (event) => {
-          event.stopPropagation();
-          const query = encodeURIComponent(user);
-          window.open('https://www.google.com/search?tbm=isch&q=' + query+' porn', '_blank', 'noopener,noreferrer');
-        });
-
-        deleteBtn.addEventListener('click', async (event) => {
-          event.stopPropagation();
-          if (activeStopCallback === resetPlay) {
-            activeStopCallback = null;
-          }
-          stopRefresh();
-          users = users.filter((u) => u !== user);
-          delete onlineStatus[user];
-          const currentUrls = {};
-          container.querySelectorAll('.card').forEach(c => {
-            const u = c.dataset.user;
-            const i = c.querySelector('img');
-            if (u && i && i.src) currentUrls[u] = i.src;
-          });
-          renderCards(currentUrls);
-          await saveUsers();
-        });
-
-        actions.appendChild(playBtn);
-        actions.appendChild(followBtn);
-        actions.appendChild(searchBtn);
-        actions.appendChild(deleteBtn);
-        body.appendChild(name);
-        body.appendChild(actions);
-        card.appendChild(img);
-        card.appendChild(body);
-        container.appendChild(card);
-      });
-    }
-
-    async function addUser() {
-      const val = newUserInput.value.trim();
-      if (!val || users.includes(val)) return;
-
-      users.push(val);
-      newUserInput.value = '';
-      const res = await checkSingleUserOnline(val);
-      onlineStatus[val] = res.isOnline;
-      const currentUrls = {};
-      container.querySelectorAll('.card').forEach(c => {
-        const u = c.dataset.user;
-        const i = c.querySelector('img');
-        if (u && i && i.src) currentUrls[u] = i.src;
-      });
-      if (res.isOnline) currentUrls[val] = res.url;
-      renderCards(currentUrls);
-      await saveUsers();
-    }
-
-    addUserBtn.addEventListener('click', addUser);
-    newUserInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') addUser();
-    });
-
-    loadUsers();
+  document.addEventListener("visibilitychange", () => {
+    clearInterval(refreshInterval)
+  })
   </script>
-
 </body>
+
 </html>

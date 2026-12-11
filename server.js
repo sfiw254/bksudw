@@ -493,221 +493,100 @@ setInterval(function () {
 }, 834782)
 
 // $2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK key
-// 6a96b3a9da38895dfe2a8a82 bin1 termini subs,subs2
-// 6a96b3bbda38895dfe2a8ae2 bin2 
-// 6a96b3c6f5f4af5e295c148c bin3 chatu users
-// 6a96b3d2f5f4af5e295c14db bin4 chatu followed
+// 6a96b3a9da38895dfe2a8a82 bin1
+// 6a96b3bbda38895dfe2a8ae2 bin2
+// 6a96b3c6f5f4af5e295c148c bin3
+// 6a96b3d2f5f4af5e295c14db bin4
 // 6a96b3e9da38895dfe2a8bc9 bin5
 
 ///////////////////////////////////////////////////////chatu
-app.use(express.static('other'))
+app.use(express.static("other"))
 
-// let followed = []
+let followed = []
 
-// app.get("/chatu", (req, res) => routeChatu(req, res))
+app.get("/chatu", (req, res) => routeChatu(req, res))
 
-// readFollowed()
-// checkFollowed()
-// setInterval(checkFollowed, 1000 * 60 * 3)
+readFollowed()
+checkFollowed()
+setInterval(checkFollowed, 1000 * 60 * 3)
 
-// function routeChatu(req, res) {
-//   try {
-//     if (req.query.f) {
-//       followed.unshift(req.query.f)
-//       followed = [...new Set(followed)]
-//       updateFollowed()
-//       console.log("+1 followed", req.query.f)
-//     } else if (req.query.u) {
-//       followed = followed.filter((el) => el !== req.query.u)
-//       updateFollowed()
-//       console.log("-1 followed", req.query.u)
-//     } else if (req.query.l) {
-//       res.send(followed)
-//       return
-//     }
-//     res.send("ok")
-//   } catch (err) {
-//     console.log("ERR routeChatu", err.message)
-//     res.status(400).send("invalid data")
-//   }
-// }
-
-// async function readFollowed() {
-//   return axios("https://api.jsonbin.io/v3/b/6a96b3d2f5f4af5e295c14db", {
-//     headers: {
-//       "Content-Type": "application/json",
-//       "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
-//     }
-//   })
-//     .then((res) => {
-//       followed = res.data.record
-//     })
-//     .catch((err) => {
-//       console.log("ERR readFollowed", err.message)
-//       setTimeout(readFollowed, 1000 * 60)
-//     })
-// }
-
-// function checkFollowed() {
-//   const hour = new Date().getHours()
-//   if (hour > 22 || hour < 7) {
-//     return false
-//   }
-//   followed = followed.filter((el) => el !== "dummy")
-//   followed.forEach((el) => {
-//     axios(`https://jpeg.live.mmcdn.com/stream?room=${el}&f=${Math.random()}`, {
-//       signal: AbortSignal.timeout(4000)
-//     })
-//       .then((res) => {
-//         console.log(el, res.status)
-//         if (res.status == 200 && followed.includes(el)) {
-//           // console.log("mock notify", el)
-//           sendMaileroo(
-//             "sfiw@proton.me",
-//             `${el} is online`,
-//             `${el} is online:
-//           https://chaturbate.com/${el}`
-//           )
-//           followed = followed.filter((elt) => elt !== el)
-//           updateFollowed()
-//         }
-//       })
-//       .catch((err) => console.log("ERR checkFollowed", err.message))
-//   })
-// }
-
-// function updateFollowed() {
-//   if (!followed.length) {
-//     followed.push("dummy")
-//   }
-//   axios
-//     .put("https://api.jsonbin.io/v3/b/6a96b3d2f5f4af5e295c14db", followed, {
-//       headers: {
-//         "Content-Type": "application/json",
-//         "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
-//       }
-//     })
-//     .then((res) => res)
-//     .catch((err) => console.log("ERR updateFollowed", err.message))
-// }
-
-// Додај во твојот постоечки Express сервер (на пр. server.js / index.js)
-// Осигурај се дека имаш: app.use(express.json()); и cors ако фронтендот е на друг порт
-const path = require('path');
-app.use(express.json());
-
-const FOLLOWED_BIN_ID = '6a96b3bbda38895dfe2a8ae2';
-const API_KEY = '$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK';
-const FOLLOWED_BIN_URL = `https://api.jsonbin.io/v3/b/${FOLLOWED_BIN_ID}`;
-let followed = [];
-let isReady = false;
-let saveQueue = Promise.resolve();
-
-async function getFollowedFromBin() {
-  const res = await fetch(`${FOLLOWED_BIN_URL}/latest`, {
-    headers: { 'X-Master-Key': API_KEY },
-    signal: AbortSignal.timeout(4000)
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  const record = data.record;
-
-  if (Array.isArray(record)) return record;
-  if (record && typeof record === 'object') {
-    const firstArray = Object.values(record).find(v => Array.isArray(v));
-    return firstArray || [];
-  }
-  return [];
-}
-
-function saveFollowedToBin() {
-  const snapshot = [...followed];
-  saveQueue = saveQueue
-    .then(() =>
-      fetch(FOLLOWED_BIN_URL, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Master-Key': API_KEY
-        },
-        body: JSON.stringify({ followed: snapshot }),
-        signal: AbortSignal.timeout(4000)
-      })
-    )
-    .catch(err => console.error('Грешка при save:', err.message));
-  return saveQueue;
-}
-
-// Рута за follow / unfollow од фронтенд
-app.post('/api/follow', async (req, res) => {
+function routeChatu(req, res) {
   try {
-    if (!isReady) return res.status(503).json({ error: 'Се вчитува, пробај пак' });
-    const { user, action } = req.body;
-    if (!user) return res.status(400).json({ error: 'Missing user' });
-
-    if (action === 'follow') {
-      if (!followed.includes(user)) followed.push(user);
-    } else if (action === 'unfollow') {
-      followed = followed.filter(u => u !== user);
+    if (req.query.f) {
+      followed.unshift(req.query.f)
+      followed = [...new Set(followed)]
+      updateFollowed()
+      console.log("+1 followed", req.query.f)
+    } else if (req.query.u) {
+      followed = followed.filter((el) => el !== req.query.u)
+      updateFollowed()
+      console.log("-1 followed", req.query.u)
+    } else if (req.query.l) {
+      res.send(followed)
+      return
     }
-
-    await saveFollowedToBin();
-    res.json({ success: true, followed });
+    res.send("ok")
   } catch (err) {
-    console.error('Грешка во /api/follow:', err);
-    res.status(500).json({ error: 'Server error' });
+    console.log("ERR routeChatu", err.message)
+    res.status(400).send("invalid data")
   }
-});
+}
 
-// Проверка на секоја минута (60000ms) дали некој од followed е онлајн
-async function checkFollowedOnline() {
-  try {
-    if (!followed.length) return;
+async function readFollowed() {
+  return axios("https://api.jsonbin.io/v3/b/6a96b3c6f5f4af5e295c148c", {
+    headers: {
+      "Content-Type": "application/json",
+      "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
+    }
+  })
+    .then((res) => {
+      followed = res.data.record
+    })
+    .catch((err) => {
+      console.log("ERR readFollowed", err.message)
+      setTimeout(readFollowed, 1000 * 60)
+    })
+}
 
-    const checks = await Promise.all(
-      followed.map(async (user) => {
-        const url = `https://jpeg.live.mmcdn.com/stream?room=${user}&f=${Math.random()}`;
-        try {
-          const response = await fetch(url, {
-            signal: AbortSignal.timeout(4000)
-          });
-          return { user, isOnline: response.status === 200 };
-        } catch {
-          return { user, isOnline: false };
+function checkFollowed() {
+  const hour = new Date().getHours()
+  if (hour > 22 || hour < 7) {
+    return false
+  }
+  followed = followed.filter((el) => el !== "dummy")
+  followed.forEach((el) => {
+    axios(`https://jpeg.live.mmcdn.com/stream?room=${el}&f=${Math.random()}`, {
+      signal: AbortSignal.timeout(4000)
+    })
+      .then((res) => {
+        console.log(el, res.status)
+        if (res.status == 200 && followed.includes(el)) {
+          // console.log("mock notify", el)
+          sendMaileroo(
+            "sfiw@proton.me",
+            `${el} is online`,
+            `${el} is online:
+          https://chaturbate.com/${el}`
+          )
+          followed = followed.filter((elt) => elt !== el)
+          updateFollowed()
         }
       })
-    );
-
-    const onlineUsers = checks.filter(c => c.isOnline).map(c => c.user);
-
-    if (onlineUsers.length > 0) {
-      onlineUsers.forEach(user => {
-        console.log('ОНЛАЈН ЈУЗЕР:', user);
-        sendMaileroo(
-          "sfiw@proton.me",
-          `${user} is online`,
-          `${user} is online:
-          https://chaturbate.com/${user}`
-        )
-      });
-      followed = followed.filter(u => !onlineUsers.includes(u));
-      await saveFollowedToBin();
-    }
-  } catch (err) {
-    console.error('Грешка при проверка на followed:', err);
-  }
+      .catch((err) => console.log("ERR checkFollowed", err.message))
+  })
 }
 
-async function init() {
-  try {
-    followed = await getFollowedFromBin();
-    isReady = true;
-    console.log('Листата е вчитана:', followed);
-    setInterval(checkFollowedOnline, 60000);
-  } catch (err) {
-    console.error('Неуспешно читање, пробувам пак за 1 мин:', err.message);
-    setTimeout(init, 60000);
+function updateFollowed() {
+  if (!followed.length) {
+    followed.push("dummy")
   }
+  axios
+    .put("https://api.jsonbin.io/v3/b/6a96b3c6f5f4af5e295c148c", followed, {
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
+      }
+    })
+    .then((res) => res)
+    .catch((err) => console.log("ERR updateFollowed", err.message))
 }
-
-init();
