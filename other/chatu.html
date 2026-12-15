@@ -32,7 +32,7 @@
   <div id="cams"></div>
   <script>
   let users = [],
-    refreshInterval, activeCam
+    refreshInterval, refreshTimeout, activeCam
 
   fetch('https://api.jsonbin.io/v3/b/6a96b3bbda38895dfe2a8ae2', {
       method: 'GET',
@@ -51,11 +51,13 @@
           <img src="https://jpeg.live.mmcdn.com/stream?room=${el}&f=${Math.random()}"
           onload="imgOnload(this)"
           onerror="this.style.display = 'none'"
-          onclick="refreshCam(this)"
-          ondblclick="showPip('${el}')">
+          onclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')"
+          onmouseenter="clearTimeout(refreshTimeout);refreshTimeout=setTimeout(()=>{refreshCam(this)},200)"
+          onmouseleave="clearTimeout(refreshTimeout);clearInterval(refreshInterval)"
           <button onclick="removeUser('${el}')">🗑️</button>
           <button onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">🔎 ${el}</button>
-          <button onclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')">🔗‍️</button>
+          <button onclick="showPip('${el}')">📺</button>
+          <button onclick="refreshCam(this.parentElement.querySelector('img'))">▷</button>
         </div>`
       })
       document.querySelector('#cams').innerHTML = html
