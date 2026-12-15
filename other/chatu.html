@@ -53,7 +53,7 @@
           onerror="this.style.display = 'none'"
           onclick="window.open('https://chaturbate.com/${el}', '_blank', 'noopener,noreferrer')"
           onmouseenter="clearTimeout(refreshTimeout);refreshTimeout=setTimeout(()=>{refreshCam(this)},200)"
-          onmouseleave="clearTimeout(refreshTimeout);clearInterval(refreshInterval)"
+          onmouseleave="clearTimeout(refreshTimeout);clearInterval(refreshInterval);activeCam=null">
           <button onclick="removeUser('${el}')">🗑️</button>
           <button onclick="window.open('https://www.google.com/search?udm=2&q=${el} porn', '_blank', 'noopener,noreferrer')">🔎 ${el}</button>
           <button onclick="showPip('${el}')">📺</button>
