@@ -296,7 +296,7 @@
             if (conn.open) conn.send({ type: "pong" })
           } else if (data.type === "minimized") {
             remoteVideo.style.visibility = data.status ? "hidden" : "visible"
-            statusDisplay.textContent = data.status ? "Соговорникот е на пауза (минимизиран)" : "Поврзан"
+            statusDisplay.textContent = data.status ? "Видеото е на пауза (минимизиран)" : "Поврзан"
             statusDisplay.style.color = data.status ? "#ffb300" : "#4caf50"
           } else if (data.type === "bye") {
             handlePartnerLeave()
