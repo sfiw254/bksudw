@@ -504,23 +504,21 @@ app.use(express.static("other"))
 
 let followed = []
 
-app.get("/chatu", (req, res) => routeChatu(req, res))
-
 readFollowed()
-checkFollowed()
-setInterval(checkFollowed, 1000 * 60 * 3)
+
+app.get("/chatu", (req, res) => routeChatu(req, res))
 
 function routeChatu(req, res) {
   try {
     if (req.query.f) {
-      followed.unshift(req.query.f)
+      followed.push(req.query.f)
       followed = [...new Set(followed)]
       updateFollowed()
       console.log("+1 followed", req.query.f)
     } else if (req.query.u) {
       followed = followed.filter((el) => el !== req.query.u)
       updateFollowed()
-      console.log("-1 followed", req.query.u)
+      console.log("-1 unfollowed", req.query.u)
     } else if (req.query.l) {
       res.send(followed)
       return
@@ -533,7 +531,7 @@ function routeChatu(req, res) {
 }
 
 async function readFollowed() {
-  return axios("https://api.jsonbin.io/v3/b/6a96b3c6f5f4af5e295c148c", {
+ axios("https://api.jsonbin.io/v3/b/6a96b3c6f5f4af5e295c148c", {
     headers: {
       "Content-Type": "application/json",
       "X-Master-Key": "$2a$10$HKvQ2eV1Hypp05KcTnfD4Ot/VvlNBykosM8cShL/K8Evz0nFL/PnK"
@@ -541,6 +539,9 @@ async function readFollowed() {
   })
     .then((res) => {
       followed = res.data.record
+      checkFollowed()
+setInterval(checkFollowed, 1000 * 60 * 3)
+console.log('readFollowed', res.status)
     })
     .catch((err) => {
       console.log("ERR readFollowed", err.message)

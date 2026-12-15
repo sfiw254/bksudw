@@ -66,6 +66,7 @@
     .catch((err) => err)
 
   function updateUsers() {
+    if (confirm('Sure to update?')){
     fetch('https://api.jsonbin.io/v3/b/6a96b3bbda38895dfe2a8ae2', {
         method: 'PUT',
         headers: {
@@ -77,6 +78,7 @@
       .then((res) => res.json())
       .then((data) => window.location.reload())
       .catch((err) => alert('err update users'))
+    }
   }
 
   function addUser() {
