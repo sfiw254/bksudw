@@ -2,13 +2,16 @@ const fs = require("fs")
 const axios = require("axios")
 const express = require("express")
 const app = express()
-let db = JSON.parse(fs.readFileSync("public/db.json", "utf8"))
+let db = JSON.parse(fs.readFileSync("db.json", "utf8"))
 let subs = JSON.parse(fs.readFileSync("subs.json", "utf8"))
 let subs2 = JSON.parse(fs.readFileSync("subs2.json", "utf8"))
 let history = {}
 
-app.use(express.static("public"))
+app.get('/',(rq,res)=>res.sendFile(__dirname+'/index.html'))
+app.get('/db',(rq,res)=>res.send(db))
 app.get("/slots", (req, res) => routeSlots(req, res))
+app.get("/subs", (req, res) => res.send(subs))
+app.get("/subs2", (req, res) => res.send(subs2))
 app.get("/sub", (req, res) => routeSub(req, res))
 app.get("/unsub", (req, res) => routeUnsub(req, res))
 
@@ -366,7 +369,7 @@ async function updateDB() {
       })
     })
     db = [...newDb]
-    fs.writeFileSync("public/db.json", JSON.stringify(db))
+    fs.writeFileSync("db.json", JSON.stringify(db))
   } catch (err) {
     console.log("ERR updateDB", err.message)
   }

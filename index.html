@@ -1,0 +1,333 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="https://i.imageupload.app/c0696e79823f71ebe9f2.ico">
+  <title>Термини</title>
+  <style>
+    [class~="-1"] {
+        background-color: #ff4242;
+      }
+      li:not([class~="-1"]) {
+  background-color: #47a347;
+}
+/*calendar*/
+#cal {
+    display: flex;
+    gap: 25px;
+  }
+
+  .box {
+    width: 280px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+
+  .head button {
+    display: none;
+    cursor: pointer;
+    background: none;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 2px 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    gap: 4px;
+  }
+
+  .wday {
+    font-size: 12px;
+    color: #777;
+    font-weight: bold;
+    padding-bottom: 4px;
+  }
+
+  .day {
+    width: 34px;
+    height: 34px;
+    line-height: 34px;
+    text-align: center;
+    margin: auto;
+    cursor: pointer;
+    border-radius: 50%;
+    font-size: 14px;
+  }
+
+  .day:hover {
+    background: #eee;
+  }
+
+  .red {
+    background: #f44336 !important;
+    color: #fff;
+    font-weight: bold;
+  }
+
+  .green {
+    background: #4caf50 !important;
+    color: #fff;
+    font-weight: bold;
+  }
+
+  @media (max-width: 768px) {
+    .box {
+      width: 310px;
+    }
+
+    .head button {
+      display: inline-block;
+    }
+  }
+    </style>
+</head>
+
+<body>
+  <div class="disclaimer">
+    <strong>Напомена:</strong> Иако користи податоци од системот МојТермин, овој сајт не е официјален и не е поврзан со Министерството за здравство.
+  </div>
+  <input type="search" placeholder="Пребарај лекар или апарат" />
+  <ol></ol>
+  <div class="cal"></div>
+</body>
+
+</html>
+<script>
+const INPUT = document.querySelector("input"),
+  OL = document.querySelector("ol"),
+  CAL = document.querySelector(".cal")
+let DB, SEARCH_TIMEOUT
+let RED_DATES = [],
+  GREEN_DATES = [],
+  SLOTS = [],
+  STEP = 0
+
+fetch("/db", {
+    signal: AbortSignal.timeout(4000),
+    headers: {
+      "Content-Type": "application/json"
+    }
+  })
+  .then(res => res.json())
+  .then(data => DB = data)
+  .catch(err => document.body.innerHTML = "<h3>Error - try refresh or return to homepage</h3>")
+
+INPUT.addEventListener("input", ON_INPUT)
+
+function ON_INPUT() {
+  const carretStart = INPUT.selectionStart
+  const carretEnd = INPUT.selectionEnd
+  INPUT.value = CYRILIC(INPUT.value)
+  INPUT.selectionStart = carretStart
+  INPUT.selectionEnd = carretEnd
+  clearTimeout(SEARCH_TIMEOUT)
+  SEARCH_TIMEOUT = setTimeout(() => {
+    const words = CYRILIC(INPUT.value)
+      .toLowerCase()
+      .split(" ")
+      .filter((el) => el != "" && el != "за" && el != "на" && el != "во")
+    const result = SEARCH(DB, words)
+    RESULTS(result)
+  }, 50)
+}
+
+function SEARCH(db, words) {
+  const result = db.filter(resource => {
+    const combined = `${resource.name} ${resource.specialty} ${resource.hospital} ${resource.location}`
+    return words.every(word => combined.toLowerCase().includes(word.toLowerCase()))
+  })
+  return result
+}
+
+function RESULTS(result) {
+  let html = ""
+  result.forEach((el, index) => {
+    if (index < 99 && INPUT.value.replaceAll(" ", "")) {
+      html +=
+        `<li class="${el.availability}" onclick="clickLi('${el.id}')">${el.name} (${el.specialty} - ${el.location})</li>`
+    }
+  })
+  OL.innerHTML = html
+}
+
+function CYRILIC(txt) {
+  return txt
+    .replaceAll("q", "љ")
+    .replaceAll("w", "њ")
+    .replaceAll("e", "е")
+    .replaceAll("r", "р")
+    .replaceAll("t", "т")
+    .replaceAll("y", "ѕ")
+    .replaceAll("u", "у")
+    .replaceAll("i", "и")
+    .replaceAll("o", "о")
+    .replaceAll("p", "п")
+    .replaceAll("[", "ш")
+    .replaceAll("]", "ѓ")
+    .replaceAll("\\", "ж")
+    .replaceAll("a", "а")
+    .replaceAll("s", "с")
+    .replaceAll("d", "д")
+    .replaceAll("f", "ф")
+    .replaceAll("g", "г")
+    .replaceAll("h", "х")
+    .replaceAll("j", "ј")
+    .replaceAll("k", "к")
+    .replaceAll("l", "л")
+    .replaceAll(";", "ч")
+    .replaceAll("'", "ќ")
+    .replaceAll("z", "з")
+    .replaceAll("x", "џ")
+    .replaceAll("c", "ц")
+    .replaceAll("v", "в")
+    .replaceAll("b", "б")
+    .replaceAll("n", "н")
+    .replaceAll("m", "м")
+    .replaceAll("Q", "Љ")
+    .replaceAll("W", "Њ")
+    .replaceAll("E", "Е")
+    .replaceAll("R", "Р")
+    .replaceAll("T", "Т")
+    .replaceAll("Y", "Ѕ")
+    .replaceAll("U", "У")
+    .replaceAll("I", "И")
+    .replaceAll("O", "О")
+    .replaceAll("P", "П")
+    .replaceAll("{", "Ш")
+    .replaceAll("}", "Ѓ")
+    .replaceAll("|", "Ж")
+    .replaceAll("A", "А")
+    .replaceAll("S", "С")
+    .replaceAll("D", "Д")
+    .replaceAll("F", "Ф")
+    .replaceAll("G", "Г")
+    .replaceAll("H", "Х")
+    .replaceAll("J", "Ј")
+    .replaceAll("K", "К")
+    .replaceAll("L", "Л")
+    .replaceAll(":", "Ч")
+    .replaceAll('"', "Ќ")
+    .replaceAll("Z", "З")
+    .replaceAll("X", "Џ")
+    .replaceAll("C", "Ц")
+    .replaceAll("V", "В")
+    .replaceAll("B", "Б")
+    .replaceAll("N", "Н")
+    .replaceAll("M", "М")
+}
+
+async function clickLi(id) {
+  try {
+    // const res = await fetch(`https://proxy.cors.dev/https://mojtermin.mk/api/pp/resources/${id}/slots_availability`, {
+    //   signal: AbortSignal.timeout(4000),
+    //   headers: {
+    //     'Content-Type': 'application/json'
+    //   }
+    // })
+    const res = await fetch(`/slots?id=${id}`, {
+      signal: AbortSignal.timeout(4000),
+      headers: {
+        "Content-Type": "application/json"
+      }
+    })
+    const data = await res.json()
+    console.log(data)
+    SLOTS = Object.values(data.timeslots).flat()
+    GREEN_DATES = [...new Set(SLOTS.filter(slot => slot.isAvailable).map(slot => slot.term.substr(0, 10)))]
+    RED_DATES = [...new Set(SLOTS.filter(slot => !slot.isAvailable).map(slot => slot.term.substr(0, 10)))].filter(d => !GREEN_DATES.includes(d))
+    CALENDAR()
+  } catch (err) {
+    document.body.innerHTML = "<div>Error - try refresh or return to homepage</div>"
+    console.log(err)
+  }
+}
+
+function CALENDAR() {
+  const months = ["Јануари", "Февруари", "Март", "Април", "Мај", "Јуни", "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември"]
+  const days = ["Пон", "Вто", "Сре", "Чет", "Пет", "Саб", "Нед"]
+  const now = new Date();
+  const mob = window.innerWidth <= 768;
+  const list = mob ? [STEP] : [0, 1, 2]
+
+  CAL.innerHTML = list.map(offset => {
+    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const y = d.getFullYear(),
+      m = d.getMonth();
+    const first = (d.getDay() || 7) - 1;
+    const total = new Date(y, m + 1, 0).getDate();
+
+    let cells = days.map(w => `<div class="wday">${w}</div>`).join("");
+    cells += `<div></div>`.repeat(first);
+
+    for (let i = 1; i <= total; i++) {
+      const full = `${y}-${String(m + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
+      const cls = RED_DATES.includes(full) ? "red" : GREEN_DATES.includes(full) ? "green" : "";
+      cells += `<div class="day ${cls}" onclick="CAL_SLOTS('${full}')">${i}</div>`;
+    }
+
+    return `<div class="box">
+          <div class="head">
+            <button onclick="if(STEP>0){STEP--;CALENDAR()}" ${STEP === 0 ? "disabled" : ""}>&lt;</button>
+            <span>${months[m]} ${y}</span>
+            <button onclick="if(STEP<2){STEP++;CALENDAR()}" ${STEP === 2 ? "disabled" : ""}>&gt;</button>
+          </div>
+          <div class="grid">${cells}</div>
+        </div>`;
+  }).join("");
+}
+
+function CAL_SLOTS(date) {
+  let slots = ''
+  SLOTS.forEach(slot => {
+    if (slot.term.substr(0, 10) == date) {
+      slot.isAvailable ? slots += '('+slot.term.substr(11, 5) + ') ' : slots += slot.term.substr(11, 5).replace(/./g, '$&\u0336') + ' '
+    }
+  })
+  alert(slots)
+}
+// async function CLICK_SUB() {
+//   const email = prompt(`Внесете ваша е-маил адреса и ќе ви стигне порака штом има слободни термини:`)
+//   if (email == undefined) {
+//     return
+//   }
+//   if (!VALIDATE_EMAIL(email)) {
+//     alert("🚫 Грешка во адресата")
+//     return
+//   }
+//   try {
+//     const random = Math.random().toString().split(".")[1]
+//     const res = await fetch(`/sub?id=${PARAMS_ID}&email=${email}&code=${random}`, {
+//       signal: AbortSignal.timeout(4000)
+//     })
+//     const text = await res.text()
+//     if (text == "ok") {
+//       alert("✅ Ќе ви стигне порака штом има нови термини.")
+//     } else {
+//       alert("❌ Неуспешно! Пробај повторно")
+//     }
+//   } catch (err) {
+//     console.log(err)
+//     alert("❌ Неуспешно! Пробај повторно")
+//   }
+// }
+
+// function VALIDATE_EMAIL(email) {
+//   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+//   return emailRegex.test(email)
+// }
+</script>
